@@ -1,0 +1,148 @@
+package Editing
+import public Abilities
+import public AbilityIds
+import public AbilityObjEditing
+import public BuffIds
+import public BuffObjEditing
+import public ChannelAbilityPreset
+import public Icons
+import public ItemIds
+import public ItemObjEditing
+import public ObjectIdGenerator
+import public ObjectIds
+import public Objects
+import public OrderIds
+import public UnitObjEditing
+import public UnitIds
+import public Units
+import public UpgradeObjEditing
+
+public function UnitDefinition.humanUnit()
+    this.setRace(Race.Human)
+    this.setLevel(0)
+    this.setCategorizationCampaign(false)
+    this.setCategorizationSpecial(false)
+
+public function AbilityDefinition.humanAbility()
+    this.setRace(Race.Human)
+
+public function BuffDefinition.humanUnit()
+    this.setRace(1, Race.Human.toObjectString())
+
+public function UpgradeDefinition.humanUpgrade()
+    this.setRace(Race.Human)
+
+public function UnitOrBuildingOrHeroDefinition.setButton(string hotkey)
+    this.setHotkey(hotkey)
+    switch hotkey
+        case "Q"
+            this.setButtonPositionX(0)
+            this.setButtonPositionY(0)
+        case "W"
+            this.setButtonPositionX(1)
+            this.setButtonPositionY(0)
+        case "E"
+            this.setButtonPositionX(2)
+            this.setButtonPositionY(0)
+        case "R"
+            this.setButtonPositionX(3)
+            this.setButtonPositionY(0)
+        case "A"
+            this.setButtonPositionX(0)
+            this.setButtonPositionY(1)
+        case "S"
+            this.setButtonPositionX(1)
+            this.setButtonPositionY(1)
+        case "D"
+            this.setButtonPositionX(2)
+            this.setButtonPositionY(1)
+        case "F"
+            this.setButtonPositionX(3)
+            this.setButtonPositionY(1)
+        case "Z"
+            this.setButtonPositionX(0)
+            this.setButtonPositionY(2)
+        case "X"
+            this.setButtonPositionX(1)
+            this.setButtonPositionY(2)
+        case "C"
+            this.setButtonPositionX(2)
+            this.setButtonPositionY(2)
+        case "V"
+            this.setButtonPositionX(3)
+            this.setButtonPositionY(2)
+
+public function UpgradeDefinition.setButton(string hotkey)
+    this.presetHotkey(lvl -> hotkey)
+    switch hotkey
+        case "Q"
+            this.setButtonPositionX(0)
+            this.setButtonPositionY(0)
+        case "W"
+            this.setButtonPositionX(1)
+            this.setButtonPositionY(0)
+        case "E"
+            this.setButtonPositionX(2)
+            this.setButtonPositionY(0)
+        case "R"
+            this.setButtonPositionX(3)
+            this.setButtonPositionY(0)
+        case "A"
+            this.setButtonPositionX(0)
+            this.setButtonPositionY(1)
+        case "S"
+            this.setButtonPositionX(1)
+            this.setButtonPositionY(1)
+        case "D"
+            this.setButtonPositionX(2)
+            this.setButtonPositionY(1)
+        case "F"
+            this.setButtonPositionX(3)
+            this.setButtonPositionY(1)
+        case "Z"
+            this.setButtonPositionX(0)
+            this.setButtonPositionY(2)
+        case "X"
+            this.setButtonPositionX(1)
+            this.setButtonPositionY(2)
+        case "C"
+            this.setButtonPositionX(2)
+            this.setButtonPositionY(2)
+        case "V"
+            this.setButtonPositionX(3)
+            this.setButtonPositionY(2)
+
+public function UnitOrBuildingOrHeroDefinition.customName() returns string
+    return "custom_{0}".format(this.getNewId().toRawCode())
+
+public function AbilityDefinition.setButton(string hotkey)
+    this.setHotkeyLearn(hotkey)
+    this.setHotkeyNormal(hotkey)
+    this.setHotkeyTurnOff(hotkey)
+    switch hotkey
+        case "Q"
+            this.presetButtonPosNormal(0, 2)
+            this.presetButtonPosTurnOff(0, 2)
+            this.presetButtonPosResearch(0, 0)
+        case "W"
+            this.presetButtonPosNormal(1, 2)
+            this.presetButtonPosTurnOff(1, 2)
+            this.presetButtonPosResearch(1, 0)
+        case "E"
+            this.presetButtonPosNormal(2, 2)
+            this.presetButtonPosTurnOff(2, 2)
+            this.presetButtonPosResearch(2, 0)
+        case "R"
+            this.presetButtonPosNormal(3, 2)
+            this.presetButtonPosTurnOff(3, 2)
+            this.presetButtonPosResearch(3, 0)
+
+public function newPassiveAbility(int id, string name) returns AbilityDefinition
+    return new AbilityDefinitionCriticalStrikecreep(id)
+        ..setName(name)
+        ..presetTooltipNormal(lvl -> name)
+        ..humanAbility()
+        ..presetChancetoCriticalStrike(lvl -> 0.0)
+        ..presetDamageBonus(lvl -> 0.0)
+        ..presetDamageMultiplier(lvl -> 0.0)
+        ..presetChancetoEvade(lvl -> 0.0)

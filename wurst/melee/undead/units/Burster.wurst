@@ -1,0 +1,40 @@
+package Burster
+
+import AttachmentPoints
+import ClosureEvents
+import Editing
+import EffectUtils
+
+public constant BURSTER = compiletime(UNIT_ID_GEN.next())
+constant BURST = compiletime(ABIL_ID_GEN.next())
+
+constant BURST_DAMAGE = 200.0
+
+init
+    EventListener.add(EVENT_PLAYER_UNIT_DEATH) ->
+        if EventData.getTriggerUnit().hasAbility(BURST)
+            EventData.getTriggerUnit().addEffect(Objects.orcLargeDeathExplode, AttachmentPoints.origin)..destrAfter(2.0)
+
+@compiletime function gen()
+    new UnitDefinition(BURSTER, UnitIds.zombie)
+        ..setName("Burster")
+        ..setTooltipBasic("Burster")
+        ..setTooltipExtended("Volatile melee unit. Bursts on death dealing damage to all nearby enemies.")
+        ..setNormalAbilities(BURST.toRawCode())
+        ..setRace(Race.Undead)
+        ..setLevel(0)
+        ..setCategorizationCampaign(false)
+        ..setCategorizationSpecial(false)
+
+    new AbilityDefinitionDeathDamageAOEmineBIG(BURST)
+        ..setName("Burst")
+        ..presetTooltipNormal(lvl -> "Burst")
+        ..presetTooltipNormalExtended(lvl -> "Bursts upon death dealing damage to all nearby enemies.")
+        ..setRace(Race.Undead)
+        ..setHeroAbility(false)
+        ..setLevels(1)
+        ..setIconNormal(Icons.pASBTNPlagueCloud)
+        ..setButtonPositionNormalX(0)
+        ..setButtonPositionNormalY(2)
+        ..presetFullDamageAmount(lvl -> BURST_DAMAGE)
+        ..presetPartialDamageAmount(lvl -> BURST_DAMAGE / 2)

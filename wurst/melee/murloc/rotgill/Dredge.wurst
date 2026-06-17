@@ -1,0 +1,17 @@
+package Dredge
+
+import Editing
+import RotPlague
+
+public constant DREDGE = compiletime(UNIT_ID_GEN.next())
+constant CANNIBALIZE = compiletime(ABIL_ID_GEN.next())
+
+@compiletime function gen()
+    new UnitDefinition(DREDGE, UnitIds.murgulcliffrunner)
+        ..setName("Dredge")
+        ..setNormalAbilities(commaList(
+            ROT_PLAGUE,
+            AbilityIds.cannibalizecreep
+        ))
+        ..setLevel(0)
+        ..setRace(Race.Undead)

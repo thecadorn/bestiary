@@ -1,0 +1,37 @@
+package Gravedigger
+
+import Editing
+import Soundsets
+
+public constant GRAVEDIGGER = compiletime(UNIT_ID_GEN.next())
+public constant SUMMON_OPEN_GRAVE = compiletime(ABIL_ID_GEN.next())
+public constant OPEN_GRAVE = compiletime(UNIT_ID_GEN.next())
+
+@compiletime function gen()
+    new UnitDefinition(GRAVEDIGGER, UnitIds.necromancer)
+        ..setName("Gravedigger")
+        ..setTooltipBasic("Gravedigger")
+        ..setTooltipExtended("Advanced necromantic caster. Can summon Open Graves.")
+        ..setNormalAbilities(SUMMON_OPEN_GRAVE.toRawCode())
+        ..setUpgradesUsed("")
+        ..setRace(Race.Undead)
+
+    new AbilityDefinitionTinkererSummonFactoryLevel0(SUMMON_OPEN_GRAVE)
+        ..setName("Summon Open Grave")
+        ..presetTooltipNormal(lvl -> "Summon Open Grave")
+        ..presetTooltipNormalExtended(lvl -> "Summons and Open Grave which periodically spawns zombies until destroyed.")
+        ..presetFactoryUnitID(lvl -> OPEN_GRAVE.toRawCode())
+        ..presetSpawnUnitID(lvl -> UnitIds.zombie.toRawCode())
+        ..setHeroAbility(false)
+        ..setLevels(1)
+        ..setRace(Race.Undead)
+    
+    new UnitDefinition(OPEN_GRAVE, UnitIds.pocketfactory)
+        ..setName("Open Grave")
+        ..setTooltipBasic("Open Grave")
+        ..setTooltipExtended("Periodically summons zombies.")
+        ..setNormalAbilities(SUMMON_OPEN_GRAVE.toRawCode())
+        ..setModelFile(Abilities.graveMarker)
+        ..setUnitSoundSet(Soundsets.graveyard)
+        ..setScalingValue(1.5)
+        ..setRace(Race.Undead)

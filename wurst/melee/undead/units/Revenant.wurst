@@ -1,0 +1,93 @@
+package Revenant
+
+import ClosureEvents
+import ClosureTimers
+import Editing
+import InstantDummyCaster
+import TimerUtils
+
+public constant REVENANT = compiletime(UNIT_ID_GEN.next())
+constant FROST_ARMOR = compiletime(ABIL_ID_GEN.next())
+constant STORMS_EYE = compiletime(ABIL_ID_GEN.next())
+constant STORMS_EYE_EFFECT = compiletime(ABIL_ID_GEN.next())
+constant STORMS_EYE_BUFF = compiletime(BUFF_ID_GEN.next())
+
+constant STORMS_EYE_INTERVAL_SECONDS = 1.5
+constant STORMS_EYE_COUNT = 5
+
+function stormsEye(unit caster, unit target)
+    getTimer().doPeriodicallyCounted(STORMS_EYE_INTERVAL_SECONDS, STORMS_EYE_COUNT) (CallbackCounted cb) ->
+        if not target.isAlive()
+            cb.stop()
+        InstantDummyCaster.castPoint(caster.getOwner(), STORMS_EYE_EFFECT, 1, OrderIds.blizzard, target.getPos())
+
+init
+    EventListener.add(EVENT_PLAYER_UNIT_SPELL_EFFECT) ->
+        if EventData.getSpellAbilityId() == STORMS_EYE
+            stormsEye(EventData.getTriggerUnit(), EventData.getSpellTargetUnit())
+
+@compiletime function gen()
+    new UnitDefinition(REVENANT, UnitIds.frostrevenant)
+        ..setName("Frost Revenant")
+        ..setTooltipBasic("Frost Revenant")
+        ..setTooltipExtended("Advanced frost caster. Can cast Frost Armor and Storm's Eye.")
+        ..setLevel(0)
+        ..setNormalAbilities(commaList(
+            FROST_ARMOR,
+            STORMS_EYE
+        ))
+        ..setTintingColorBlue(255)
+        ..setTintingColorGreen(255)
+        ..setTintingColorRed(255)
+        ..setRace(Race.Undead)
+
+    new AbilityDefinitionLichFrostArmorAutocast(FROST_ARMOR)
+        ..setHeroAbility(false)
+        ..setLevels(1)
+        ..presetManaCost(lvl -> 25)
+        ..presetCooldown(lvl -> 7.5)
+        ..presetDurationHero(lvl -> 15.0)
+        ..presetDurationNormal(lvl -> 15.0)
+        ..presetButtonPosNormal(0, 2)
+        ..presetButtonPosTurnOff(0, 2)
+        ..setHotkeyNormal("Q")
+        ..setHotkeyTurnOff("Q")
+        ..setRequirements("")
+        ..setRace(Race.Undead)
+
+    new AbilityDefinitionUnholyFrenzy(STORMS_EYE)
+        ..setName("Storm's Eye")
+        ..presetTooltipNormal(lvl -> "Storm's Eye")
+        ..presetTooltipNormalExtended(lvl -> "Marks target enemy as the storm's eye, periodically summons waves of ice on them.")
+        ..presetCooldown(lvl -> 15)
+        ..presetAttackSpeedBonus(lvl -> 0.0)
+        ..presetDamageperSecond(lvl -> 0.0)
+        ..presetBuffs(lvl -> STORMS_EYE_BUFF.toRawCode())
+        ..presetButtonPosNormal(1, 2)
+        ..setHotkeyNormal("W")
+        ..setHotkeyTurnOff("W")
+        ..presetIcon(Icons.bTNBlizzard)
+        ..presetDurationHero(lvl -> STORMS_EYE_COUNT * STORMS_EYE_INTERVAL_SECONDS)
+        ..presetDurationNormal(lvl -> STORMS_EYE_COUNT * STORMS_EYE_INTERVAL_SECONDS)            
+        ..setRequirements("")
+
+    new AbilityDefinitionBlizzardcreep(STORMS_EYE_EFFECT)
+        ..setName("Storm's Eye")
+        ..setEditorSuffix(" (Effect)")
+        ..presetTooltipNormal(lvl -> "Storm's Eye")
+        ..presetTooltipNormalExtended(lvl -> "Marks target enemy as the storm's eye, periodically summons waves of ice on them.")
+        ..presetCooldown(lvl -> 0.0)
+        ..presetManaCost(lvl -> 0)
+        ..presetNumberofWaves(lvl -> 1)
+        ..presetCastingTime(lvl -> 0.1)
+        ..presetMaximumDamageperWave(lvl -> 250)
+        ..presetDamage(lvl -> 45.0)
+        ..setRace(Race.Undead)
+        ..presetIcon(Icons.bTNBlizzard)
+    
+    new BuffDefinition(STORMS_EYE_BUFF, BuffIds.curse)
+        ..setName("Storm's Eye")
+        ..setTooltipNormal("Storm's Eye")
+        ..setTooltipNormalExtended("Periodically summons waves of ice on this unit.")
+        ..setIcon(Icons.bTNBlizzard)
+        ..setArtTarget(Abilities.zigguratFrostMissile)

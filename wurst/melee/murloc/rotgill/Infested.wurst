@@ -1,0 +1,37 @@
+package Infested
+
+import ClosureEvents
+import Editing
+import RotPlague
+
+public constant INFESTED = compiletime(UNIT_ID_GEN.next())
+constant INFESTED_WORM = compiletime(UNIT_ID_GEN.next())
+constant INFEST = compiletime(ABIL_ID_GEN.next())
+
+init
+    EventListener.add(EVENT_PLAYER_UNIT_DEATH) ->
+        let u = EventData.getTriggerUnit()
+        if u.getTypeId() == INFESTED
+            let p = u.getOwner()
+            let pos = u.getPos()
+            createUnit(p, INFESTED, pos) 
+            createUnit(p, INFESTED, pos)
+
+@compiletime function gen()
+    new UnitDefinition(INFESTED, UnitIds.murgulbloodgill)
+        ..setName("Infested")
+        ..setTooltipBasic("Train Infested")
+        ..setTooltipBasic("Light caster unit. Knows Infest and Rot Plague and bursts into worms upon death.")
+        ..setNormalAbilities(commaList(
+            ROT_PLAGUE,
+            INFEST
+        ))
+    
+    new AbilityDefinitionParasite(INFEST)
+        ..setName("Infest")
+        ..presetTooltipNormal(lvl -> "Infest")
+        ..presetTooltipNormalExtended(lvl -> "Afflicts a target enemy unit with a deadly parasite that deals 5 damage per second for 30 seconds." +
+            " If the afflicted unit dies while under the effect of Infest, a worm will spawn from its corpse.")
+        ..presetTooltipTurnOff(lvl -> "Turn off Infest")
+        ..presetUnitType(lvl -> INFESTED_WORM.toRawCode())
+        ..setButton("Q")

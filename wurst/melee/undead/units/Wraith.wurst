@@ -1,0 +1,104 @@
+package Wraith
+
+import ClosureEvents
+import ClosureTimers
+import Editing
+import EffectUtils
+import HashMap
+import HashSet
+import TimerUtils
+
+public constant WRAITH = compiletime(UNIT_ID_GEN.next())
+constant RESTLESS_DEAD = compiletime(ABIL_ID_GEN.next())
+constant RESTLESS_DEAD_BUFF = compiletime(BUFF_ID_GEN.next())
+
+constant RESTLESS_DEAD_TRACKERS = new HashMap<unit, Tracker>()
+constant RESTLESS_DEAD_UNITS = new HashSet<unit>
+
+constant RESTLESS_DEAD_DURATION_SECONDS = 15.0
+constant RESTLESS_DEAD_LIFE_SECONDS = 12.0
+constant RESTLESS_DEAD_COLOR = colorA(236, 112, 255, 171)
+
+class Tracker
+    player p
+    timer t
+
+    construct()
+        t = getTimer()
+
+function restlessDead(unit u)
+    let t = RESTLESS_DEAD_TRACKERS.getAndRemove(u)
+    let p = t.p
+    t.t.release()
+    destroy t
+    u.addEffect(Abilities.animateDeadTarget, "origin")..setColor(RESTLESS_DEAD_COLOR).destrHiddenAfter(1.0)
+    getTimer().doAfter(1.0) ->
+        let n = createUnit(p, u.getTypeId(), u.getPos(), u.getFacingAngle())
+            ..setVertexColor(RESTLESS_DEAD_COLOR)
+            ..setTimedLife(RESTLESS_DEAD_LIFE_SECONDS)
+            ..setMoveSpeed(270)
+            ..setUseFood(false)
+            ..addType(UNIT_TYPE_UNDEAD)
+        RESTLESS_DEAD_UNITS.add(n)
+
+function trackRestlessDead(unit target, player p)
+    if not RESTLESS_DEAD_TRACKERS.has(target)
+        RESTLESS_DEAD_TRACKERS.put(target, new Tracker())
+    let tracker = RESTLESS_DEAD_TRACKERS.get(target)
+    tracker.p = p
+    tracker.t..doAfter(RESTLESS_DEAD_DURATION_SECONDS) -> 
+        destroy RESTLESS_DEAD_TRACKERS.getAndRemove(target)
+
+init
+    EventListener.add(EVENT_PLAYER_UNIT_SPELL_EFFECT) ->
+        if EventData.getSpellAbilityId() == RESTLESS_DEAD
+            trackRestlessDead(EventData.getSpellTargetUnit(), EventData.getTriggerUnit().getOwner())
+    EventListener.add(EVENT_PLAYER_UNIT_DEATH) ->
+        let u = EventData.getTriggerUnit()
+        if RESTLESS_DEAD_TRACKERS.has(u)
+            restlessDead(u)
+        if RESTLESS_DEAD_UNITS.remove(u)
+            addEffect(Abilities.animateDeadTarget, u.getPos())..setColor(RESTLESS_DEAD_COLOR).destrHiddenAfter(1.0)
+            u.remove()
+
+@compiletime function gen()
+    new UnitDefinition(WRAITH, UnitIds.banshee)
+        ..setName("Wraith")
+        ..setTooltipBasic("Wraith")
+        ..setTooltipExtended("Advanced unholy caster. Can trap enemy units' souls with Restless Dead.")
+        ..setLevel(0)
+        ..setNormalAbilities(commaList(
+            RESTLESS_DEAD
+        ))
+        ..setUpgradesUsed("")
+        ..setRace(Race.Undead)
+
+    new AbilityDefinitionCurse(RESTLESS_DEAD)
+        ..setName("Restless Dead")
+        ..presetTooltipNormal(lvl -> "Restless Dead")
+        ..presetTooltipNormalExtended(lvl -> "Traps target enemies soul. The unit will be raised as a vengeful spirit if killed while affected by Restless Dead.") 
+        ..presetChancetoMiss(lvl -> 0.0)
+        ..presetManaCost(lvl -> 0)
+        ..presetCooldown(lvl -> 7.5)
+        ..presetDurationHero(lvl -> RESTLESS_DEAD_DURATION_SECONDS)
+        ..presetDurationNormal(lvl -> RESTLESS_DEAD_DURATION_SECONDS)
+        ..presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.enemies,
+            TargetsAllowed.vulnerable,
+            TargetsAllowed.organic,
+            TargetsAllowed.alive
+        ))
+        ..presetButtonPosNormal(0, 2)
+        ..presetButtonPosTurnOff(0, 2)
+        ..setHotkeyNormal("Q")
+        ..setHotkeyTurnOff("Q")
+        ..setRequirements("")
+        ..presetBuffs(lvl -> RESTLESS_DEAD_BUFF.toRawCode())
+        ..setRace(Race.Undead)
+    
+    new BuffDefinition(RESTLESS_DEAD_BUFF, BuffIds.curse)
+        ..setName("Restless Dead")
+        ..setTooltipNormal("Restless Dead")
+        ..setTooltipNormalExtended("Will be raised as a vengeful spirit if killed.")
+        ..setIcon(Icons.bTNPossession)
+        ..setArtTarget(Abilities.curseTarget)

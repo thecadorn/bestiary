@@ -1,0 +1,27 @@
+package Skeletons
+
+import Editing
+
+public constant SKELETON_WARRIOR = compiletime(UNIT_ID_GEN.next())
+public constant SKELETON_ARCHER = compiletime(UNIT_ID_GEN.next())
+
+@compiletime function gen()
+    new UnitDefinition(SKELETON_WARRIOR, UnitIds.skeleton)
+        ..setName("Skeleton Warrior")
+        ..setTooltipBasic("Skeleton Warrior")
+        ..setTooltipExtended("Basic melee unit. Participant of Skeleton War.")
+        ..setNormalAbilities("")
+        ..setRace(Race.Undead)
+        ..setLevel(0)
+        ..setCategorizationCampaign(false)
+        ..setCategorizationSpecial(false)
+
+    new UnitDefinition(SKELETON_ARCHER, UnitIds.skeletalarcher)
+        ..setName("Skeleton Archer")
+        ..setTooltipBasic("Skeleton Archer")
+        ..setTooltipExtended("Basic ranged unit. Lacks the guts for melee.")
+        ..setNormalAbilities("")
+        ..setRace(Race.Undead)
+        ..setLevel(0)
+        ..setCategorizationCampaign(false)
+        ..setCategorizationSpecial(false)

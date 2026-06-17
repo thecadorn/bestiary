@@ -1,0 +1,46 @@
+package Undying
+
+import ClosureEvents
+import ClosureTimers
+import Editing
+import EffectUtils
+import HashSet
+import MapBounds
+import TimerUtils
+
+public constant UNDYING = compiletime(UNIT_ID_GEN.next())
+constant HashSet<unit> ACTIVE_UNDYING = new HashSet<unit>()
+constant UNDYING_REVIVE_TIME_SECONDS = 5.0
+
+function reviveUndying(unit u)
+    if not ACTIVE_UNDYING.remove(u)
+        return
+    getTimer().doAfter(UNDYING_REVIVE_TIME_SECONDS) -> 
+        // If all of the undying have died, this will fire and do nothing.
+        if ACTIVE_UNDYING.size() > 0
+            // The new Undying will be added to the set by the map enter trigger.
+            u.remove()
+            createUnit(u.getOwner(), UNDYING, u.getPos())
+            addEffect(Abilities.raiseSkeleton, u.getPos())..destrAfter(2.0)
+
+function maybeUndyingEnter()
+    if GetFilterUnit().getTypeId() == UNDYING
+        ACTIVE_UNDYING.add(GetFilterUnit())
+    EventListener.add(EVENT_PLAYER_UNIT_DEATH) ->
+        if EventData.getTriggerUnit().getTypeId() == UNDYING
+            reviveUndying(EventData.getTriggerUnit())
+
+init
+    CreateTrigger()..registerEnterRegion(playableMapRegion, Filter(function maybeUndyingEnter))
+
+@compiletime function gen()
+    new UnitDefinition(UNDYING, UnitIds.ghoul)
+        ..setName("Undying")
+        ..setTooltipBasic("Undying")
+        ..setTooltipExtended("Fragile melee unit. Can not be permanently killed while other Undying are alive.")
+        ..setNormalAbilities("")
+        ..setUpgradesUsed("")
+        ..setRace(Race.Undead)
+        ..setLevel(0)
+        ..setCategorizationCampaign(false)
+        ..setCategorizationSpecial(false)

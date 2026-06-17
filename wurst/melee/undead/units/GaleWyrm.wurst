@@ -1,0 +1,56 @@
+package GaleWyrm
+
+import DamageEvent
+import Editing
+
+public constant GALE_WYRM = compiletime(UNIT_ID_GEN.next())
+constant GALE_STORMS = compiletime(ABIL_ID_GEN.next())
+constant GALE_WARD = compiletime(UNIT_ID_GEN.next())
+constant GALE_WARD_DAMAGE = compiletime(ABIL_ID_GEN.next())
+constant GALE_WARD_BUFF = compiletime(BUFF_ID_GEN.next())
+
+init
+    DamageEvent.addUnreducedListener() -> 
+        // All Gale Wyrm damage is dealt by the storm, not the attacks.
+        if DamageEvent.getSource().getTypeId() == GALE_WYRM
+            DamageEvent.setAmount(0)
+
+@compiletime function gen()
+    new UnitDefinition(GALE_WYRM, UnitIds.ghoul)
+        ..setName("Gale Wyrm")
+        ..setTooltipBasic("Gale Wyrm")
+        ..setTooltipExtended("Heavy flying unit. Leaves frozen gales on the ground with every attack.")
+        ..setNormalAbilities(GALE_STORMS.toRawCode())
+        ..setUpgradesUsed("")
+        ..setRace(Race.Undead)
+
+    new AbilityDefinitionPlagueToss(GALE_STORMS)
+        ..setName("Gale Storms")
+        ..presetTooltipNormal(lvl -> "Gale Storms")
+        ..presetTooltipNormalExtended(lvl -> "The Gale Wyrm's breath leaves damaging gales on the ground.")
+        ..presetWardUnitType(lvl -> GALE_WARD.toRawCode())
+        ..setIconNormal(Icons.pASBTNFreezingBreath)
+        ..setMissileArt(Abilities.frostWyrmMissile)
+        ..setRequirements("")
+
+    new UnitDefinition(GALE_WARD, UnitIds.plagueward)
+        ..setName("Gale Ward")
+        ..setNormalAbilities(GALE_WARD_DAMAGE.toRawCode())
+        ..setMovementType(MovementType.Fly)
+        ..setCollisionSize(0)
+        ..setIconGameInterface(Icons.bTNFreezingBreath)
+        ..setModelFile("")
+
+    new AbilityDefinitionPermanentImmolation(GALE_WARD_DAMAGE)
+        ..setName("Gale Ward")
+        ..presetDamageperInterval(lvl -> 1.0)
+        ..presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.vulnerable,
+            TargetsAllowed.ground,
+            TargetsAllowed.structure
+        ))
+        ..presetBuffs(lvl -> GALE_WARD_BUFF.toRawCode())
+
+    new BuffDefinition(GALE_WARD_BUFF, BuffIds.immolationCaster)
+        ..setName("Gale Ward")
+        ..setArtTarget(Abilities.freezingBreathTargetArt)

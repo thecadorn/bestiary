@@ -1,0 +1,31 @@
+package RotPlague
+
+import Editing
+
+public constant ROT_PLAGUE = compiletime(ABIL_ID_GEN.next())
+constant ROT_PLAGUE_AURA = compiletime(ABIL_ID_GEN.next())
+constant ROT_PLAGUE_WARD = compiletime(UNIT_ID_GEN.next())
+
+@configurable real PLAGUE_WARD_DURATION_SECONDS = 30
+@configurable real PLAGUE_WARD_DAMAGE_PER_SECOND = 2.0
+
+@compiletime function gen()
+    new AbilityDefinitionAuraPlagueCreep(ROT_PLAGUE)
+        ..setName("Rot Plague")
+        ..presetTooltipNormal(lvl -> "Rot Plague")
+        ..presetPlagueWardUnitType(lvl -> ROT_PLAGUE_WARD.toRawCode())
+        ..setRequirements("")
+        ..setButton("")
+        ..presetButtonPosNormal(1, 1)
+    
+    new UnitDefinition(ROT_PLAGUE_WARD, UnitIds.plagueward)
+        ..setName("Rot Plague Ward")
+        ..setNormalAbilities(ROT_PLAGUE_AURA.toRawCode())
+
+    new AbilityDefinitionAuraPlaguePlagueWard(ROT_PLAGUE_AURA)
+        ..setName("Rot Plague")
+        ..setEditorSuffix(" (Aura)")
+        ..presetDurationNormal(lvl -> PLAGUE_WARD_DURATION_SECONDS)
+        ..presetDurationHero(lvl -> PLAGUE_WARD_DURATION_SECONDS)
+        ..presetDamageperSecond(lvl -> PLAGUE_WARD_DAMAGE_PER_SECOND)
+        ..setRequirements("")

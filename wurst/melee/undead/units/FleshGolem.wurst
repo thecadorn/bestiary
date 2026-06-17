@@ -1,0 +1,39 @@
+package FleshGolem
+
+import Editing
+
+public constant FLESH_GOLEM = compiletime(UNIT_ID_GEN.next())
+constant BERSERK = compiletime(ABIL_ID_GEN.next())
+constant BERSERK_BUFF = compiletime(ABIL_ID_GEN.next())
+
+@compiletime function gen()
+    new UnitDefinition(FLESH_GOLEM, UnitIds.fleshgolem)
+        ..setName("Flesh Golem")
+        ..setTooltipBasic("Flesh Golem")
+        ..setTooltipExtended("Powerful melee unit. Can cast Berserk.")
+        ..setNormalAbilities(BERSERK.toRawCode())
+        ..setRace(Race.Undead)
+        ..setScalingValue(1)
+        ..setSelectionScale(2)
+        ..setHitPointsMaximumBase(1000)
+        ..setLevel(0)
+        ..setCategorizationCampaign(false)
+        ..setCategorizationSpecial(false)
+    
+    new AbilityDefinitionBerserk(BERSERK)
+        ..presetTooltipNormalExtended(lvl -> "Increases the Flesh Golem's attack speed by 75% but causes it to take 100% more damage.")
+        ..setRace(Race.Undead)
+        ..setRequirements("")
+        ..presetIcon(Icons.bTNCannibalize)
+        ..presetDurationNormal(lvl -> 8.0)
+        ..presetAttackSpeedIncrease(lvl -> .75)
+        ..presetMovementSpeedIncrease(lvl -> 0.0)
+        ..presetDamageTakenIncrease(lvl -> 1.0)
+        ..presetManaCost(lvl -> 0)
+        ..presetBuffs(lvl -> BERSERK_BUFF.toRawCode())
+
+    new BuffDefinition(BERSERK_BUFF, BuffIds.bloodlust)
+        ..setName("Berserk")
+        ..setTooltipNormal("Berserk")
+        ..setTooltipNormalExtended("Increases the Flesh Golem's attack speed by 75% but causes it to take 100% more damage.")
+        ..setIcon(Icons.bTNCannibalize)
