@@ -25,6 +25,7 @@ public constant OPEN_GRAVE = compiletime(UNIT_ID_GEN.next())
         ..setHeroAbility(false)
         ..setLevels(1)
         ..setRace(Race.Undead)
+        ..setButton("Q")
     
     new UnitDefinition(OPEN_GRAVE, UnitIds.pocketfactory)
         ..setName("Open Grave")

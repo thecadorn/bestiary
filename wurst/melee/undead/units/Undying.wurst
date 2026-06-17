@@ -4,34 +4,54 @@ import ClosureEvents
 import ClosureTimers
 import Editing
 import EffectUtils
+import HashMap
 import HashSet
-import MapBounds
 import TimerUtils
 
 public constant UNDYING = compiletime(UNIT_ID_GEN.next())
-constant HashSet<unit> ACTIVE_UNDYING = new HashSet<unit>()
+
 constant UNDYING_REVIVE_TIME_SECONDS = 5.0
+constant unitToGroup = new HashMap<unit, UndyingGroup>()
 
-function reviveUndying(unit u)
-    if not ACTIVE_UNDYING.remove(u)
-        return
-    getTimer().doAfter(UNDYING_REVIVE_TIME_SECONDS) -> 
-        // If all of the undying have died, this will fire and do nothing.
-        if ACTIVE_UNDYING.size() > 0
-            // The new Undying will be added to the set by the map enter trigger.
-            u.remove()
-            createUnit(u.getOwner(), UNDYING, u.getPos())
-            addEffect(Abilities.raiseSkeleton, u.getPos())..destrAfter(2.0)
+public class UndyingGroup
+    private HashSet<unit> members = new HashSet<unit>()
+    private HashSet<timer> reviveTimers = new HashSet<timer>()
 
-function maybeUndyingEnter()
-    if GetFilterUnit().getTypeId() == UNDYING
-        ACTIVE_UNDYING.add(GetFilterUnit())
-    EventListener.add(EVENT_PLAYER_UNIT_DEATH) ->
-        if EventData.getTriggerUnit().getTypeId() == UNDYING
-            reviveUndying(EventData.getTriggerUnit())
+    function addUndying(unit u)
+        members.add(u)
+        unitToGroup.put(u, this)
+
+    function onDeath(unit u)
+        members.remove(u)
+        unitToGroup.remove(u)
+        if members.size() == 0
+            for t in reviveTimers
+                t.release()
+            destroy this
+            return
+        let pos = u.getPos()
+        let owner = u.getOwner()
+        let reviver = getTimer()
+        reviveTimers.add(reviver)
+        reviver.doAfter(UNDYING_REVIVE_TIME_SECONDS) ->
+            reviveTimers.remove(GetExpiredTimer())
+            let revived = createUnit(owner, UNDYING, pos)
+            members.add(revived)
+            unitToGroup.put(revived, this)
+            addEffect(Abilities.raiseSkeleton, pos)..destrAfter(2.0)
+
+    ondestroy
+        destroy members
+        destroy reviveTimers
+
+public function newUndyingGroup() returns UndyingGroup
+    return new UndyingGroup()
 
 init
-    CreateTrigger()..registerEnterRegion(playableMapRegion, Filter(function maybeUndyingEnter))
+    EventListener.add(EVENT_PLAYER_UNIT_DEATH) ->
+        let u = EventData.getTriggerUnit()
+        if unitToGroup.has(u)
+            unitToGroup.get(u).onDeath(u)
 
 @compiletime function gen()
     new UnitDefinition(UNDYING, UnitIds.ghoul)

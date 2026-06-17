@@ -32,6 +32,7 @@ init
         ..setIconNormal(Icons.pASBTNFreezingBreath)
         ..setMissileArt(Abilities.frostWyrmMissile)
         ..setRequirements("")
+        ..setButton("Q")
 
     new UnitDefinition(GALE_WARD, UnitIds.plagueward)
         ..setName("Gale Ward")
@@ -52,5 +53,7 @@ init
         ..presetBuffs(lvl -> GALE_WARD_BUFF.toRawCode())
 
     new BuffDefinition(GALE_WARD_BUFF, BuffIds.immolationCaster)
-        ..setName("Gale Ward")
+        ..setName("Frozen Gale")
+        ..setTooltipNormal("Frozen Gale")
+        ..setTooltipNormalExtended("Taking damage from a frozen gale.")
         ..setArtTarget(Abilities.freezingBreathTargetArt)

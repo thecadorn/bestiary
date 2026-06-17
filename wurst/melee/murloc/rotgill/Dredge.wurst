@@ -9,9 +9,16 @@ constant CANNIBALIZE = compiletime(ABIL_ID_GEN.next())
 @compiletime function gen()
     new UnitDefinition(DREDGE, UnitIds.murgulcliffrunner)
         ..setName("Dredge")
+        ..setTooltipBasic("Dredge")
+        ..setTooltipExtended("Melee unit. Spreads Rot Plague and can Cannibalize fallen corpses.")
         ..setNormalAbilities(commaList(
             ROT_PLAGUE,
-            AbilityIds.cannibalizecreep
+            CANNIBALIZE
         ))
         ..setLevel(0)
         ..setRace(Race.Undead)
+
+    new AbilityDefinitionCannibalizecreep(CANNIBALIZE)
+        ..setEditorSuffix("")
+        ..setRequirements("")
+        ..setButton("Q")

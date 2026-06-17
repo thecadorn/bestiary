@@ -14,19 +14,30 @@ init
         if u.getTypeId() == INFESTED
             let p = u.getOwner()
             let pos = u.getPos()
-            createUnit(p, INFESTED, pos) 
-            createUnit(p, INFESTED, pos)
+            createUnit(p, INFESTED_WORM, pos)
+            createUnit(p, INFESTED_WORM, pos)
 
 @compiletime function gen()
     new UnitDefinition(INFESTED, UnitIds.murgulbloodgill)
         ..setName("Infested")
         ..setTooltipBasic("Train Infested")
-        ..setTooltipBasic("Light caster unit. Knows Infest and Rot Plague and bursts into worms upon death.")
+        ..setTooltipExtended("Light caster unit. Knows Infest and Rot Plague and bursts into worms upon death.")
         ..setNormalAbilities(commaList(
             ROT_PLAGUE,
             INFEST
         ))
-    
+        ..setRace(Race.Undead)
+
+    new UnitDefinition(INFESTED_WORM, UnitIds.duneworm)
+        ..setName("Infested Worm")
+        ..setTooltipBasic("Infested Worm")
+        ..setTooltipExtended("A worm spawned from an Infested unit upon death.")
+        ..setNormalAbilities("")
+        ..setRace(Race.Undead)
+        ..setLevel(0)
+        ..setCategorizationCampaign(false)
+        ..setCategorizationSpecial(false)
+
     new AbilityDefinitionParasite(INFEST)
         ..setName("Infest")
         ..presetTooltipNormal(lvl -> "Infest")

@@ -4,7 +4,7 @@ import Editing
 
 public constant FLESH_GOLEM = compiletime(UNIT_ID_GEN.next())
 constant BERSERK = compiletime(ABIL_ID_GEN.next())
-constant BERSERK_BUFF = compiletime(ABIL_ID_GEN.next())
+constant BERSERK_BUFF = compiletime(BUFF_ID_GEN.next())
 
 @compiletime function gen()
     new UnitDefinition(FLESH_GOLEM, UnitIds.fleshgolem)
@@ -21,9 +21,12 @@ constant BERSERK_BUFF = compiletime(ABIL_ID_GEN.next())
         ..setCategorizationSpecial(false)
     
     new AbilityDefinitionBerserk(BERSERK)
+        ..setName("Berserk")
+        ..presetTooltipNormal(lvl -> "Berserk")
         ..presetTooltipNormalExtended(lvl -> "Increases the Flesh Golem's attack speed by 75% but causes it to take 100% more damage.")
         ..setRace(Race.Undead)
         ..setRequirements("")
+        ..setButton("Q")
         ..presetIcon(Icons.bTNCannibalize)
         ..presetDurationNormal(lvl -> 8.0)
         ..presetAttackSpeedIncrease(lvl -> .75)
