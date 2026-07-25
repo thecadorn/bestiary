@@ -1,0 +1,21 @@
+package Highwayman
+
+import Editing
+import Pickpocket
+import Vanish
+
+public constant HIGHWAYMAN = compiletime(UNIT_ID_GEN.next())
+
+@compiletime function gen()
+    new UnitDefinition(HIGHWAYMAN, UnitIds.rogue)
+        ..setName("Highwayman")
+        ..setTooltipBasic("Highwayman")
+        ..setTooltipExtended("Strong melee unit. Steals gold from enemies with each attack. Slain Highwaymen drop their stolen gold to their killer.")
+        ..setNormalAbilities(commaList(
+            VANISH,
+            PICKPOCKET
+        ))
+        ..setRace(Race.Human)
+        ..setLevel(0)
+        ..setCategorizationCampaign(false)
+        ..setCategorizationSpecial(false)

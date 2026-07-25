@@ -1,0 +1,33 @@
+package EnvenomedBlade
+
+import Editing
+
+public constant ENVENOMED_BLADE = compiletime(ABIL_ID_GEN.next())
+constant ENVENOMED_BUFF = compiletime(BUFF_ID_GEN.next())
+
+@configurable real ENVENOMED_DAMAGE_PER_SECOND = 2.0
+@configurable real ENVENOMED_MOVEMENT_SPEED_FACTOR = 0.5
+@configurable real ENVENOMED_ATTACK_SPEED_FACTOR = 0.25
+@configurable real ENVENOMED_DURATION_NORMAL_SECONDS = 3.0
+@configurable real ENVENOMED_DURATION_HERO_SECONDS = 1.5
+
+@compiletime function gen()
+    new AbilityDefinitionSlowPoison(ENVENOMED_BLADE)
+        ..setName("Envenomed Blade")
+        ..presetTooltipNormal(lvl -> "Envenomed Blade")
+        ..presetTooltipNormalExtended(lvl -> "The Bandit's attacks poison the target; slowing movement and dealing damage over time.")
+        ..presetDamagePerSecond(lvl -> ENVENOMED_DAMAGE_PER_SECOND)
+        ..presetMovementSpeedFactor(lvl -> ENVENOMED_MOVEMENT_SPEED_FACTOR)
+        ..presetAttackSpeedFactor(lvl -> ENVENOMED_ATTACK_SPEED_FACTOR)
+        ..presetDurationNormal(lvl -> ENVENOMED_DURATION_NORMAL_SECONDS)
+        ..presetDurationHero(lvl -> ENVENOMED_DURATION_HERO_SECONDS)
+        ..presetBuffs(lvl -> ENVENOMED_BUFF.toRawCode())
+        ..setButton("W")
+        ..setRace(Race.Human)
+        ..setRequirements("")
+
+    new BuffDefinition(ENVENOMED_BUFF, BuffIds.slowPoisonNonStacking)
+        ..setName("Envenomed")
+        ..setTooltipNormal("Envenomed")
+        ..setTooltipNormalExtended("Poisoned by the Bandit's blade; movement slowed and taking damage over time.")
+        ..setIcon(Icons.pASBTNSlowPoison)

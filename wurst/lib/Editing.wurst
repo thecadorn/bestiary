@@ -137,6 +137,10 @@ public function AbilityDefinition.setButton(string hotkey)
             this.presetButtonPosTurnOff(3, 2)
             this.presetButtonPosResearch(3, 0)
 
+public function AbilityDefinition.setRequirements(int id, int level)
+    this.setRequirements(id.toRawCode())
+    this.setRequirementsLevels(level.toString())
+
 public function newPassiveAbility(int id, string name) returns AbilityDefinition
     return new AbilityDefinitionCriticalStrikecreep(id)
         ..setName(name)
@@ -146,3 +150,9 @@ public function newPassiveAbility(int id, string name) returns AbilityDefinition
         ..presetDamageBonus(lvl -> 0.0)
         ..presetDamageMultiplier(lvl -> 0.0)
         ..presetChancetoEvade(lvl -> 0.0)
+
+public function AbilityDefinition.setupForInstantCaster()
+    this.presetManaCost(lvl -> 0)
+    this.presetCooldown(lvl -> 0)
+    this.presetCastRange(lvl -> 92083)
+    this.setRequirements("")

@@ -1,0 +1,97 @@
+package Eviscerate
+
+import ClosureEvents
+import DamageEvent
+import Editing
+import UnitTracker
+
+public constant EVISCERATE = compiletime(ABIL_ID_GEN.next())
+
+@configurable int EVISCERATE_MAX_COMBO_POINTS = 3
+@configurable RealLevelClosure EVISCERATE_BASE_DAMAGE = lvl -> 20.0 + lvl.toReal() * 40.0
+@configurable RealLevelClosure EVISCERATE_COMBO_POINT_BONUS_DAMAGE = lvl -> lvl.toReal() * 10.0
+@configurable int EVISCERATE_MANA_COST = 60
+@configurable real EVISCERATE_COOLDOWN_SECONDS = 6.0
+@configurable real EVISCERATE_CAST_RANGE = 600.0
+
+class ComboState
+    unit target
+    int points
+
+    construct(unit target)
+        this.target = target
+        this.points = 1
+
+constant COMBO_POINTS = new UnitTrackerWithValue<ComboState>()
+
+function addComboPoint(unit hero, unit target)
+    if COMBO_POINTS.has(hero)
+        let state = COMBO_POINTS.value(hero)
+        if state.target == target
+            if state.points < EVISCERATE_MAX_COMBO_POINTS
+                state.points += 1
+        else
+            state.target = target
+            state.points = 1
+    else
+        COMBO_POINTS.trackUnitWithValue(hero, new ComboState(target))
+
+function comboPointsOn(unit hero, unit target) returns int
+    if not COMBO_POINTS.has(hero) or COMBO_POINTS.value(hero).target != target
+        return 0
+    return COMBO_POINTS.value(hero).points
+
+function consumeComboPoints(unit hero)
+    if COMBO_POINTS.has(hero)
+        destroy COMBO_POINTS.stopTrackingUnit(hero)
+
+public function maxComboPoints(unit hero, unit target)
+    if COMBO_POINTS.has(hero)
+        let state = COMBO_POINTS.value(hero)
+        state.target = target
+        state.points = EVISCERATE_MAX_COMBO_POINTS
+    else
+        let state = new ComboState(target)
+        state.points = EVISCERATE_MAX_COMBO_POINTS
+        COMBO_POINTS.trackUnitWithValue(hero, state)
+
+function prepareEviscerateDamage(unit caster, unit target)
+    let lvl = caster.getAbilityLevel(EVISCERATE)
+    let points = comboPointsOn(caster, target)
+    let dmg = EVISCERATE_BASE_DAMAGE.run(lvl) + points.toReal() * EVISCERATE_COMBO_POINT_BONUS_DAMAGE.run(lvl)
+    caster.getAbility(EVISCERATE).setField(ABILITY_RLF_DAMAGE_HTB1, lvl - 1, dmg)
+
+init
+    DamageEvent.addListener() ->
+        if DamageEvent.getType() == DamageType.ATTACK
+            let source = DamageEvent.getSource()
+            if source.hasAbility(EVISCERATE)
+                addComboPoint(source, DamageEvent.getTarget())
+
+    EventListener.add(EVENT_PLAYER_UNIT_SPELL_CAST) ->
+        if EventData.getSpellAbilityId() == EVISCERATE
+            prepareEviscerateDamage(EventData.getTriggerUnit(), EventData.getSpellTargetUnit())
+
+    EventListener.add(EVENT_PLAYER_UNIT_SPELL_EFFECT) ->
+        if EventData.getSpellAbilityId() == EVISCERATE
+            consumeComboPoints(EventData.getTriggerUnit())
+
+@compiletime function gen()
+    new AbilityDefinitionFireBolt(EVISCERATE)
+        ..setName("Eviscerate")
+        ..setLevels(3)
+        ..presetTooltipNormal(lvl -> "Eviscerate")
+        ..presetTooltipNormalExtended(lvl -> "Viciously stabs the target; dealing damage. Deals bonus damage for each combo point built up on the target by the Bandit Lord's attacks.|n|nPassive: The Bandit Lord's attacks stack combo points on their target, up to a maximum of 3. Casting Eviscerate consumes all active combo points.")
+        ..presetDamage(lvl -> 0.0)
+        ..presetManaCost(lvl -> EVISCERATE_MANA_COST)
+        ..presetCooldown(lvl -> EVISCERATE_COOLDOWN_SECONDS)
+        ..presetCastRange(lvl -> EVISCERATE_CAST_RANGE)
+        ..presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.enemies,
+            TargetsAllowed.vulnerable
+        ))
+        ..setHeroAbility(true)
+        ..setButton("Q")
+        ..setRace(Race.Human)
+        ..setRequirements("")
+        ..presetIcon(Icons.bTNCriticalStrike)

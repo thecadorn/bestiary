@@ -1,0 +1,17 @@
+package Vanish
+
+import Editing
+
+public constant VANISH = compiletime(ABIL_ID_GEN.next())
+
+@compiletime function gen()
+    new AbilityDefinitionShadowMeld(VANISH)
+        ..setName("Vanish")
+        ..presetTooltipNormal(lvl -> "Vanish")
+        ..presetTooltipNormalExtended(lvl -> "Fades into the shadows when standing still. Only effective at night.")
+        ..presetTooltipTurnOff(lvl -> "Vanish (Active)")
+        ..presetTooltipTurnOffExtended(lvl -> "Wakes the unit from its hidden state.")
+        ..setRace(Race.Human)
+        ..setRequirements("")
+        ..setButton("Q")
+        ..presetIcon(Icons.bTNAmbush)

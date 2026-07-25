@@ -1,0 +1,37 @@
+package BanditLord
+
+import Editing
+import Eviscerate
+import DirtyFighter
+import PocketSand
+import DramaticEscape
+
+public constant BANDIT_LORD = compiletime(HERO_ID_GEN.next())
+
+@configurable int BANDIT_LORD_STARTING_STRENGTH = 16
+@configurable int BANDIT_LORD_STARTING_AGILITY = 22
+@configurable int BANDIT_LORD_STARTING_INTELLIGENCE = 14
+@configurable real BANDIT_LORD_STRENGTH_PER_LEVEL = 1.8
+@configurable real BANDIT_LORD_AGILITY_PER_LEVEL = 2.6
+@configurable real BANDIT_LORD_INTELLIGENCE_PER_LEVEL = 1.5
+
+@compiletime function gen()
+    new HeroDefinition(BANDIT_LORD, UnitIds.demonhunter)
+        ..setName("Bandit Lord")
+        ..setTooltipBasic("Bandit Lord")
+        ..setTooltipExtended("Cunning Defias hero. Builds combo points with his attacks to fuel Eviscerate, dodges and punishes attackers with Dirty Fighter, blinds foes with Pocket Sand, and vanishes with Dramatic Escape.")
+        ..setHeroAbilities(commaList(
+            EVISCERATE,
+            DIRTY_FIGHTER,
+            POCKET_SAND,
+            DRAMATIC_ESCAPE
+        ))
+        ..setPrimaryAttribute("AGI")
+        ..setStartingStrength(BANDIT_LORD_STARTING_STRENGTH)
+        ..setStartingAgility(BANDIT_LORD_STARTING_AGILITY)
+        ..setStartingIntelligence(BANDIT_LORD_STARTING_INTELLIGENCE)
+        ..setStrengthPerLevel(BANDIT_LORD_STRENGTH_PER_LEVEL)
+        ..setAgilityPerLevel(BANDIT_LORD_AGILITY_PER_LEVEL)
+        ..setIntelligencePerLevel(BANDIT_LORD_INTELLIGENCE_PER_LEVEL)
+        ..setUpgradesUsed("")
+        ..setRace(Race.Human)

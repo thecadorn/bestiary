@@ -1,0 +1,80 @@
+package DramaticEscape
+
+import ClosureEvents
+import Editing
+import Eviscerate
+import InstantDummyCaster
+import TemporaryInvisibility
+
+public constant DRAMATIC_ESCAPE = compiletime(ABIL_ID_GEN.next())
+constant DRAMATIC_ESCAPE_EFFECT = compiletime(ABIL_ID_GEN.next())
+constant DRAMATIC_ESCAPE_EFFECT_BUFF = compiletime(BUFF_ID_GEN.next())
+
+@configurable real DRAMATIC_ESCAPE_SLOW_RADIUS = 400.0
+@configurable real DRAMATIC_ESCAPE_MOVEMENT_SPEED_REDUCTION = 0.5
+@configurable real DRAMATIC_ESCAPE_ATTACK_SPEED_REDUCTION = 0.5
+@configurable real DRAMATIC_ESCAPE_SLOW_DURATION_SECONDS = 4.0
+@configurable real DRAMATIC_ESCAPE_INVISIBILITY_DURATION_SECONDS = 6.0
+@configurable real DRAMATIC_ESCAPE_MAXIMUM_BLINK_RANGE = 900.0
+@configurable real DRAMATIC_ESCAPE_MINIMUM_BLINK_RANGE = 0.0
+@configurable int DRAMATIC_ESCAPE_MANA_COST = 50
+@configurable real DRAMATIC_ESCAPE_COOLDOWN_SECONDS = 45.0
+
+function slowNearbyEnemies(unit caster)
+    InstantDummyCaster.castImmediate(caster.getOwner(), DRAMATIC_ESCAPE_EFFECT, 1, Orders.thunderclap, caster.getPos())
+
+init
+    EventListener.add(EVENT_PLAYER_UNIT_SPELL_EFFECT) ->
+        if EventData.getSpellAbilityId() == DRAMATIC_ESCAPE
+            let caster = EventData.getTriggerUnit()
+            slowNearbyEnemies(caster)
+            addTemporaryInvisibility(caster, DRAMATIC_ESCAPE_INVISIBILITY_DURATION_SECONDS) (unit hero, BreakReason reason) ->
+                if reason == BreakReason.ATTACK
+                    maxComboPoints(hero, EventData.getTriggerUnit())
+
+@compiletime function gen()
+    new AbilityDefinitionWardenBlink(DRAMATIC_ESCAPE)
+        ..setName("Dramatic Escape")
+        ..setLevels(1)
+        ..presetTooltipNormal(lvl -> "Dramatic Escape")
+        ..presetTooltipNormalExtended(lvl -> "Slows nearby enemies, blinks to the target point, and turns invisible. Attacking out of invisibility instantly maxes out combo points on the target.")
+        ..presetMaximumRange(lvl -> DRAMATIC_ESCAPE_MAXIMUM_BLINK_RANGE)
+        ..presetMinimumRange(lvl -> DRAMATIC_ESCAPE_MINIMUM_BLINK_RANGE)
+        ..presetManaCost(lvl -> DRAMATIC_ESCAPE_MANA_COST)
+        ..presetCooldown(lvl -> DRAMATIC_ESCAPE_COOLDOWN_SECONDS)
+        ..presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.terrain
+        ))
+        ..setHeroAbility(true)
+        ..setButton("R")
+        ..setRace(Race.Human)
+        ..setRequirements("")
+        ..presetIcon(Icons.bTNBlink)
+
+    new AbilityDefinitionMountainKingThunderClap(DRAMATIC_ESCAPE_EFFECT)
+        ..setName("Dramatic Escape")
+        ..setEditorSuffix(" (Slow)")
+        ..setLevels(1)
+        ..presetTooltipNormal(lvl -> "Dramatic Escape")
+        ..presetTooltipNormalExtended(lvl -> "Slows nearby enemies' movement and attack speed.")
+        ..presetAOEDamage(lvl -> 0.0)
+        ..presetSpecificTargetDamage(lvl -> 0.0)
+        ..presetMaximumDamage(lvl -> 0.0)
+        ..presetMovementSpeedReduction(lvl -> DRAMATIC_ESCAPE_MOVEMENT_SPEED_REDUCTION)
+        ..presetAttackSpeedReduction(lvl -> DRAMATIC_ESCAPE_ATTACK_SPEED_REDUCTION)
+        ..presetAreaofEffect(lvl -> DRAMATIC_ESCAPE_SLOW_RADIUS)
+        ..presetDurationNormal(lvl -> DRAMATIC_ESCAPE_SLOW_DURATION_SECONDS)
+        ..presetDurationHero(lvl -> DRAMATIC_ESCAPE_SLOW_DURATION_SECONDS)
+        ..presetBuffs(lvl -> DRAMATIC_ESCAPE_EFFECT_BUFF.toRawCode())
+        ..presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.none
+        ))
+        ..setHeroAbility(false)
+        ..setRace(Race.Human)
+        ..setupForInstantCaster()
+        ..setRequirements("")
+
+    new BuffDefinition(DRAMATIC_ESCAPE_EFFECT_BUFF, BuffIds.thunderClap)
+        ..setName("Dramatic Escape")
+        ..setTooltipNormal("Dramatic Escape")
+        ..setTooltipNormalExtended("Movement and attack speed slowed.")

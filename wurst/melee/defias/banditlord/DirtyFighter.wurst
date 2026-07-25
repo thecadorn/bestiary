@@ -1,0 +1,65 @@
+package DirtyFighter
+
+import DamageEvent
+import Editing
+import PocketSand
+import StandardTextTags
+import Stun
+
+public constant DIRTY_FIGHTER = compiletime(ABIL_ID_GEN.next())
+
+@configurable RealLevelClosure DIRTY_FIGHTER_DODGE_CHANCE = lvl -> lvl.toReal() * 7.0
+@configurable RealLevelClosure DIRTY_FIGHTER_COUNTERATTACK_BONUS_DAMAGE = lvl -> 25.0 * lvl
+@configurable real DIRTY_FIGHTER_COUNTERATTACK_STUN_DURATION_SECONDS = 1.25
+
+constant COUNTERATTACK_READY_BUFF = compiletime(createDummyBuffObject(
+    "Counterattack",
+    "The Bandit Lord's next attack will stun the target and deal bonus damage.",
+    Icons.bTNEvasion
+))
+
+function isCounterattackReady(unit hero) returns bool
+    return hero.hasAbility(COUNTERATTACK_READY_BUFF.abilId)
+
+function setupCounterattack(unit hero)
+    hero.addAbility(COUNTERATTACK_READY_BUFF.abilId)
+    createMissTextTag(hero)
+
+function applyCounterattack(unit hero, unit target)
+    hero.removeAbility(COUNTERATTACK_READY_BUFF.abilId)
+    DamageEvent.addAmount(DIRTY_FIGHTER_COUNTERATTACK_BONUS_DAMAGE.run(hero.getAbilityLevel(DIRTY_FIGHTER)))
+    stun(hero, target, DIRTY_FIGHTER_COUNTERATTACK_STUN_DURATION_SECONDS)
+    standardTextTag(target.getPos(), "counterattack!")
+        ..setColor(255, 0, 0, 255)
+        ..setVelocity(0., .04)
+        ..setLifespan(5.)
+
+init
+    // Negate incoming attacks, either from Dirty Fighter's own chance or a guaranteed
+    // miss forced by Pocket Sand, and prime the hero's next attack to punish the attacker.
+    DamageEvent.addUnreducedListener() ->
+        if DamageEvent.getType() == DamageType.ATTACK
+            let hero = DamageEvent.getTarget()
+            let source = DamageEvent.getSource()
+            if hero.hasAbility(DIRTY_FIGHTER)
+                if source.hasAbility(POCKET_SAND_BUFF)
+                    // The Pocket Sand damage abort is in its file.
+                    setupCounterattack(hero)
+                else if GetRandomReal(0.0, 100.0) < DIRTY_FIGHTER_DODGE_CHANCE.run(hero.getAbilityLevel(DIRTY_FIGHTER))
+                    DamageEvent.abortCurrent()
+                    setupCounterattack(hero)
+
+    DamageEvent.addUnreducedListener() ->
+        if DamageEvent.getType() == DamageType.ATTACK
+            let hero = DamageEvent.getSource()
+            if isCounterattackReady(hero)
+                applyCounterattack(hero, DamageEvent.getTarget())
+
+@compiletime function gen()
+    newPassiveAbility(DIRTY_FIGHTER, "Dirty Fighter")
+        ..presetTooltipNormalExtended(lvl -> "Grants a chance to dodge incoming attacks. The Bandit Lord's next attack after a dodge stuns the attacker and deals bonus damage.")
+        ..presetIcon(Icons.bTNEvasion)
+        ..setButton("W")
+        ..setRequirements("")
+        ..setHeroAbility(true)
+        ..setLevels(3)

@@ -1,0 +1,150 @@
+package UnitTracker
+
+import ClosureTimers
+import ErrorHandling
+import HashList
+import HashMap
+import LinkedList
+import OnUnitEnterLeave
+import TimerUtils
+
+class TrackerInstance
+    protected timer expirationTimer
+    protected timer tickTimer
+
+    construct()
+        expirationTimer = null
+        tickTimer = null
+
+    ondestroy
+        if expirationTimer != null
+            expirationTimer.release()
+        if tickTimer != null
+            tickTimer.release()
+
+public class UnitTracker
+    static HashMap<unit, LinkedList<UnitTracker>> unitTrackedBy = new HashMap<unit, LinkedList<UnitTracker>>()
+    private IterableMap<unit, TrackerInstance> tracker
+    
+    construct()
+        tracker = new IterableMap<unit, TrackerInstance>()
+
+    protected static function stopTrackingLeaveUnit()
+        let u = GetLeavingUnit()
+        if not unitTrackedBy.has(u)
+            // Not a tracked unit, no work to do.
+            return
+        let trackers = unitTrackedBy.get(u)
+        let s = trackers.size()
+        for i = 0 to s - 1
+            // stopTrackingUnit() removes the tracker from this list so the next peek will return a different value.
+            trackers.peek().stopTrackingUnit(u)
+
+    function trackUnit(unit u)
+        if not tracker.has(u)
+            tracker.put(u, new TrackerInstance())
+            addEffects(u)
+            if not unitTrackedBy.has(u)
+                unitTrackedBy.put(u, new LinkedList<UnitTracker>())
+            unitTrackedBy.get(u).add(this)
+    
+    function trackUnitFor(unit u, real duration)
+        trackUnit(u)
+        let i = tracker.get(u)
+        if i.expirationTimer == null
+            i.expirationTimer = getTimer()
+        i.expirationTimer.doAfter(duration) -> 
+            i.expirationTimer = null
+            stopTrackingUnit(u)
+    
+    function stopTrackingUnit(unit u)
+        if not tracker.has(u)
+            return
+        let i = tracker.getAndRemove(u)
+        removeEffects(u)
+        destroy i
+        // Mark this tracker as no longer tracking this unit.
+        let ll = unitTrackedBy.get(u)
+        ll.remove(this)
+        // The last tracker out is responsible for cleaning up the list.
+        if ll.isEmpty()
+            unitTrackedBy.remove(u)
+            destroy ll
+
+    function has(unit u) returns boolean
+        return tracker.has(u)            
+        
+    function tickEvery(unit u, real interval)
+        if not has(u)
+            return
+        let i = tracker.get(u)
+        if i.tickTimer == null
+            i.tickTimer = getTimer()
+        i.tickTimer.doPeriodically(interval) (CallbackPeriodic cb) ->
+            tick(u)
+    
+    function tickEveryUntil(unit u, real interval, real duration)
+        if not has(u)
+            return
+        let i = tracker.get(u)
+        if i.tickTimer == null
+            i.tickTimer = getTimer()
+        i.tickTimer.doPeriodicallyCounted(interval, (duration / interval).floor()) (CallbackCounted cb) ->
+            tick(u)
+            if cb.isLast()
+                i.tickTimer = null
+                stopTrackingUnit(u)
+
+    function iterator() returns HLIterator<unit>
+        return tracker.iterator()
+
+    // addEffects allows implementations to modify the unit when the unit is tracked.
+    // Should be expected to be called multiple times for the same unit.
+    function addEffects(unit _u)
+        skip
+
+    // removeEffects allows implementations to modify the unit when the unit is no longer tracked.
+    // Should be expected to be called multiple times.
+    function removeEffects(unit _u)
+        skip
+
+    // tick allows implementations to apply behavior every time the timer ticks.
+    function tick(unit _u)
+        skip
+
+init
+    onLeave(function UnitTracker.stopTrackingLeaveUnit)
+
+public class UnitTrackerWithValue<T> extends UnitTracker
+    HashMap<unit, T> values
+    construct()
+        values = new HashMap<unit, T>
+
+    override function trackUnit(unit _u)
+        error("trackUnit() called on UnitTrackerWithValue")
+
+    override function trackUnitFor(unit _u, real _d)
+        error("trackUnitFor() called on UnitTrackerWithValue")
+
+    function trackUnitWithValue(unit u, T v)
+        // Ensure the value is available before addEffects().
+        values.put(u, v)
+        super.trackUnit(u)
+
+    function trackUnitWithValueFor(unit u, T v, real duration)
+        // Ensure the value is available before addEffects().
+        values.put(u, v)
+        super.trackUnitFor(u, duration)
+
+    function stopTrackingUnit(unit u) returns T
+        if not has(u)
+            return null
+        let v = values.get(u)
+        super.stopTrackingUnit(u)
+        values.getAndRemove(u)
+        return v
+
+    function value(unit u) returns T
+        if not has(u)
+            return null
+        return values.get(u)

@@ -1,0 +1,38 @@
+package Ensnare
+
+import Editing
+
+public constant ENSNARE = compiletime(ABIL_ID_GEN.next())
+constant ENSNARE_BUFF = compiletime(BUFF_ID_GEN.next())
+
+@configurable real ENSNARE_COOLDOWN_SECONDS = 12.0
+@configurable real ENSNARE_DURATION_NORMAL_SECONDS = 4.0
+@configurable real ENSNARE_DURATION_HERO_SECONDS = 2.0
+
+@compiletime function gen()
+    new AbilityDefinitionEnsnareCreep(ENSNARE)
+        ..setName("Ensnare")
+        ..presetTooltipNormal(lvl -> "Ensnare")
+        ..presetTooltipNormalExtended(lvl -> "Hurls a net at a target enemy unit; immobilizing it and bringing flying units to the ground.")
+        ..presetManaCost(lvl -> 0)
+        ..presetCooldown(lvl -> ENSNARE_COOLDOWN_SECONDS)
+        ..presetDurationNormal(lvl -> ENSNARE_DURATION_NORMAL_SECONDS)
+        ..presetDurationHero(lvl -> ENSNARE_DURATION_HERO_SECONDS)
+        ..presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.enemies,
+            TargetsAllowed.ground,
+            TargetsAllowed.air,
+            TargetsAllowed.organic,
+            TargetsAllowed.alive
+        ))
+        ..presetBuffs(lvl -> ENSNARE_BUFF.toRawCode())
+        ..setRace(Race.Human)
+        ..setRequirements("")
+        ..setButton("W")
+        ..presetIcon(Icons.bTNEnsnare)
+
+    new BuffDefinition(ENSNARE_BUFF, BuffIds.ensnareGround)
+        ..setName("Ensnared")
+        ..setTooltipNormal("Ensnared")
+        ..setTooltipNormalExtended("Caught in a net; unable to move.")
+        ..setIcon(Icons.bTNEnsnare)

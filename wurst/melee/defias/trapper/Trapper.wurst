@@ -1,0 +1,21 @@
+package Trapper
+
+import Editing
+import Ensnare
+import PermanentInvisibility
+
+public constant TRAPPER = compiletime(UNIT_ID_GEN.next())
+
+@compiletime function gen()
+    new UnitDefinition(TRAPPER, UnitIds.brigand)
+        ..setName("Trapper")
+        ..setTooltipBasic("Trapper")
+        ..setTooltipExtended("Ranged unit. Permanently invisible. Throws nets to immobilize enemies and bring down flying units.")
+        ..setNormalAbilities(commaList(
+            PERMANENT_INVISIBILITY,
+            ENSNARE
+        ))
+        ..setRace(Race.Human)
+        ..setLevel(0)
+        ..setCategorizationCampaign(false)
+        ..setCategorizationSpecial(false)

@@ -1,0 +1,21 @@
+package Invisibility
+
+import ClosureTimers
+import Editing
+import TimerUtils
+
+public constant INVISIBILITY = compiletime(ABIL_ID_GEN.next())
+@configurable public real INVISIBILITY_DURATION_SECONDS = 2.0
+
+public function unit.resetInvisibilityDuration()
+    getTimer().doAfter(INVISIBILITY_DURATION_SECONDS) -> 
+        if this.hasAbility(INVISIBILITY)
+            this.getAbility(INVISIBILITY)
+                ..setField(ABILITY_RLF_DURATION_NORMAL, 0, 0)
+                ..setField(ABILITY_RLF_DURATION_HERO, 0, 0)        
+
+@compiletime function gen()
+    new AbilityDefinitionPermanentInvisibility(INVISIBILITY)
+        ..presetAutoAcquireAttackTargets(lvl -> false)
+        ..presetDurationNormal(lvl -> INVISIBILITY_DURATION_SECONDS)
+        ..presetDurationHero(lvl -> INVISIBILITY_DURATION_SECONDS)

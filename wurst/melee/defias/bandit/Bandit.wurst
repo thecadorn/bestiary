@@ -1,0 +1,21 @@
+package Bandit
+
+import Editing
+import EnvenomedBlade
+import Vanish
+
+public constant BANDIT = compiletime(UNIT_ID_GEN.next())
+
+@compiletime function gen()
+    new UnitDefinition(BANDIT, UnitIds.bandit)
+        ..setName("Bandit")
+        ..setTooltipBasic("Bandit")
+        ..setTooltipExtended("Melee unit. Poisons targets with its blade and can Vanish at night.")
+        ..setNormalAbilities(commaList(
+            VANISH,
+            ENVENOMED_BLADE
+        ))
+        ..setRace(Race.Human)
+        ..setLevel(0)
+        ..setCategorizationCampaign(false)
+        ..setCategorizationSpecial(false)

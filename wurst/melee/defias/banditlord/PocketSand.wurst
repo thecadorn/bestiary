@@ -1,0 +1,57 @@
+package PocketSand
+
+import DamageEvent
+import Editing
+
+public constant POCKET_SAND = compiletime(ABIL_ID_GEN.next())
+public constant POCKET_SAND_BUFF = compiletime(BUFF_ID_GEN.next())
+
+@configurable RealLevelClosure POCKET_SAND_DURATION_SECONDS = lvl -> lvl * 4.0
+@configurable RealLevelClosure POCKET_SAND_DURATION_SECONDS_HERO = lvl -> lvl * 2.0
+@configurable int POCKET_SAND_MANA_COST = 50
+@configurable real POCKET_SAND_COOLDOWN_SECONDS = 16.0
+@configurable real POCKET_SAND_CAST_RANGE = 600.0
+
+init
+    // The buff (BuffIds.soulBurn) already silences the target natively. The 100% miss chance
+    // is enforced here instead of via a native field so a forced miss against the Bandit Lord
+    // is reliably detectable and can trigger Dirty Fighter; native evasion/miss can't be told
+    // apart from any other zero-damage instance.
+    DamageEvent.addUnreducedListener() ->
+        if DamageEvent.getType() == DamageType.ATTACK and
+            DamageEvent.getSource().hasAbility(POCKET_SAND_BUFF)
+            DamageEvent.abortCurrent()
+
+@compiletime function gen()
+    new AbilityDefinitionFirelordSoulBurn(POCKET_SAND)
+        ..setName("Pocket Sand")
+        ..setLevels(3)
+        ..presetTooltipNormal(lvl -> "Pocket Sand")
+        ..presetTooltipNormalExtended(lvl -> "Throws sand in the target's eyes causing it to miss with all attacks and preventing it from casting spells. Attacks which miss the Bandit Lord this way trigger Dirty Fighter's counterattack.")
+        ..presetDamageAmount(lvl -> 0.0)
+        ..presetDamagePeriod(lvl -> 9999)
+        ..presetDamagePenalty(lvl -> 0.0)
+        ..presetMovementSpeedReduction(lvl -> 0.0)
+        ..presetAttackSpeedReduction(lvl -> 0.0)
+        ..presetDurationNormal(lvl -> POCKET_SAND_DURATION_SECONDS.run(lvl))
+        ..presetDurationHero(lvl -> POCKET_SAND_DURATION_SECONDS_HERO.run(lvl))
+        ..presetManaCost(lvl -> POCKET_SAND_MANA_COST)
+        ..presetCooldown(lvl -> POCKET_SAND_COOLDOWN_SECONDS)
+        ..presetCastRange(lvl -> POCKET_SAND_CAST_RANGE)
+        ..presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.enemies,
+            TargetsAllowed.ground,
+            TargetsAllowed.organic,
+            TargetsAllowed.vulnerable
+        ))
+        ..presetBuffs(lvl -> POCKET_SAND_BUFF.toRawCode())
+        ..setHeroAbility(true)
+        ..setButton("E")
+        ..setRace(Race.Human)
+        ..presetIcon(Icons.bTNSoulBurn)
+
+    new BuffDefinition(POCKET_SAND_BUFF, BuffIds.soulBurn)
+        ..setName("Pocket Sand")
+        ..setTooltipNormal("Pocket Sand")
+        ..setTooltipNormalExtended("Blinded and silenced; all attacks miss and spellcasting is prevented.")
+        ..setIcon(Icons.bTNSoulBurn)

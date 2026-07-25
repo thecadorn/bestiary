@@ -1,0 +1,29 @@
+package Stun
+
+import Editing
+import InstantCallbackCaster
+
+public constant STUN = compiletime(ABIL_ID_GEN.next())
+
+public function stun(unit caster, unit target, real durationSeconds)
+    InstantCallbackCaster.castTarget(caster.getOwner(), STUN, 1, Orders.thunderbolt, target, target.getPos().withTerrainZ()) (ability a) ->
+        a.setField(ABILITY_RLF_DURATION_NORMAL, 0, durationSeconds)
+        a.setField(ABILITY_RLF_DURATION_HERO, 0, durationSeconds)
+
+@compiletime function gen()
+    new AbilityDefinitionMountainKingThunderBolt(STUN)
+        ..setName("Stun")
+        ..presetTooltipNormal(lvl -> "Stun")
+        ..presetTooltipNormalExtended(lvl -> "Stuns the target.")
+        ..presetDamage(lvl -> 0.0)
+        ..presetDurationNormal(lvl -> 1.0)
+        ..presetDurationHero(lvl -> 1.0)
+        ..presetBuffs(lvl -> BuffIds.stunned.toRawCode())
+        ..setupForInstantCaster()
+        ..presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.enemies,
+            TargetsAllowed.vulnerable
+        ))
+        ..setHeroAbility(false)
+        ..setLevels(1)
+        ..setRace(Race.Human)

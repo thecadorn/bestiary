@@ -1,0 +1,65 @@
+package Bomb
+
+import AutoAttackAbility
+import ClosureForGroups
+import ClosureTimers
+import Editing
+import EffectUtils
+import StandardTextTags
+import TimerUtils
+
+public constant BOMB = compiletime(ABIL_ID_GEN.next())
+constant BOMB_UNIT = compiletime(UNIT_ID_GEN.next())
+
+@configurable real BOMB_COOLDOWN_SECONDS = 8.0
+@configurable int BOMB_TICK_COUNT = 3
+@configurable real BOMB_TICK_INTERVAL_SECONDS = 1.0
+@configurable real BOMB_EXPLOSION_DAMAGE = 150.0
+@configurable real BOMB_EXPLOSION_RADIUS = 200.0
+@configurable int BOMB_HP = 100
+
+function dropBomb(unit attacker, unit target)
+    let midpoint = (attacker.getPos() + target.getPos()) * 0.5
+    let owner = attacker.getOwner()
+    let bombUnit = createUnit(owner, BOMB_UNIT, midpoint, angle(0.0))
+    getTimer().doPeriodicallyCounted(BOMB_TICK_INTERVAL_SECONDS, BOMB_TICK_COUNT) (CallbackCounted cb) ->
+        if not bombUnit.isAlive()
+            cb.stop()
+            return
+        standardTextTag(bombUnit.getPos(), cb.getCount().toString())
+            ..setColor(colorA(255, 80, 0, 255))
+            ..setLifespan(BOMB_TICK_INTERVAL_SECONDS * 0.9)
+            ..setFadepoint(BOMB_TICK_INTERVAL_SECONDS * 0.7)
+        if cb.isLast()
+            let pos = bombUnit.getPos()
+            forUnitsInRange(pos, BOMB_EXPLOSION_RADIUS) u ->
+                if u.isAlive() and owner.isEnemyOf(u.getOwner())
+                    bombUnit.damageTarget(u, BOMB_EXPLOSION_DAMAGE)
+            bombUnit.remove()
+            addEffect(Abilities.fireLordDeathExplode, pos)..destrAfter(2.0)
+
+@compiletime function gen()
+    new UnitDefinition(BOMB_UNIT, UnitIds.stasistraptotem)
+        ..setName("Bomb")
+        ..setNormalAbilities("")
+        ..setHitPointsMaximumBase(BOMB_HP)
+        ..setRace(Race.Human)
+        ..setLevel(0)
+        ..setCategorizationCampaign(false)
+        ..setCategorizationSpecial(false)
+        ..setGoldBountyAwardedBase(0)
+        ..setGoldBountyAwardedNumberofDice(0)
+        ..setGoldBountyAwardedSidesperDie(0)
+
+    new AutoAttackAbility(BOMB, (attacker, target) -> dropBomb(attacker, target))
+        ..setTargetFilter(u -> u.isType(UNIT_TYPE_STRUCTURE))
+        ..setName("Place Bomb")
+        ..presetTooltipNormal(lvl -> "Place Bomb")
+        ..presetTooltipNormalExtended(lvl -> "Plants an explosive charge on the target structure. Detonates after a short delay; dealing area damage.")
+        ..presetCooldown(lvl -> BOMB_COOLDOWN_SECONDS)
+        ..presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.enemies,
+            TargetsAllowed.structure
+        ))
+        ..setButton("W")
+        ..presetIcon(Icons.bTNFragmentationBombs)

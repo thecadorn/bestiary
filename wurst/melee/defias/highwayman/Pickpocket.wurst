@@ -1,0 +1,51 @@
+package Pickpocket
+
+import ClosureEvents
+import DamageEvent
+import Editing
+import StandardTextTags
+import UnitTracker
+
+public constant PICKPOCKET = compiletime(ABIL_ID_GEN.next())
+
+@configurable int PICKPOCKET_GOLD_PER_HIT = 5
+
+class PickpocketTracker extends UnitTrackerWithValue<int>
+    function addGold(unit u, int amount)
+        if not has(u)
+            trackUnitWithValue(u, 0)
+        values.put(u, value(u) + amount)
+
+constant tracker = new PickpocketTracker()
+
+function pickpocket(unit source, unit target)
+    let targetOwner = target.getOwner()
+    let amount = min(PICKPOCKET_GOLD_PER_HIT, targetOwner.getGold())
+    if amount > 0
+        targetOwner.subGold(amount)
+        tracker.addGold(source, amount)
+
+function awardStolenGold(unit u, unit killer)
+    let gold = tracker.stopTrackingUnit(u)
+    if killer != null and killer.isEnemyOf(u)
+        let killerOwner = killer.getOwner()
+        killerOwner.addGold(gold)
+        createGoldBountyTextTag(u, gold, killerOwner)
+
+init
+    DamageEvent.addListener() ->
+        let source = DamageEvent.getSource()
+        if source.hasAbility(PICKPOCKET)
+            pickpocket(source, DamageEvent.getTarget())
+
+    EventListener.add(EVENT_PLAYER_UNIT_DEATH) ->
+        let u = EventData.getTriggerUnit()
+        if tracker.has(u)
+            awardStolenGold(u, EventData.getKillingUnit())
+
+@compiletime function gen()
+    newPassiveAbility(PICKPOCKET, "Pickpocket")
+        ..presetTooltipNormalExtended(lvl -> "The Highwayman steals gold from the owner of each unit it strikes. Stolen gold is awarded to the hero who slays it.")
+        ..presetIcon(Icons.bTNThievesGuild)
+        ..setButton("W")
+        ..setRequirements("")

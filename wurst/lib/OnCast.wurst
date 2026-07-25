@@ -1,0 +1,102 @@
+package OnCast
+
+import ClosureEvents
+import LinkedList
+
+public class CastData
+    // The following fields are guaranteed to be set for all OnCast events.
+    int abilID
+    ability abilityCast
+    unit casterUnit
+
+    // targetUnit is set when the ability targets a unit.
+    unit targetUnit
+
+    // targetPos is set when the ability targets a position.
+    // Check hasTargetPos before using targetPos.
+    bool hasTargetPos
+    vec2 targetPos
+
+    construct(unit u, int id)
+        casterUnit = u
+        abilID = id
+        abilityCast = u.getAbility(id)
+        targetUnit = null
+        hasTargetPos = false
+
+    protected function setTargetUnit(unit u)
+        targetUnit = u
+
+    function hasTargetUnit() returns boolean
+        return targetUnit != null
+
+    function getTargetUnit() returns unit
+        return targetUnit
+
+    protected function setTargetPos(vec2 pos)
+        hasTargetPos = true
+        targetPos = pos
+
+    function hasTargetPos() returns boolean
+        return hasTargetPos
+
+    function getTargetPos() returns vec2
+        return targetPos
+
+constant LinkedList<CastListener> SPELL_CAST_LISTENERS = new LinkedList<CastListener>()
+constant LinkedList<CastListener> SPELL_EFFECT_LISTENERS = new LinkedList<CastListener>()
+constant LinkedList<CastListener> SPELL_ENDCAST_LISTENERS = new LinkedList<CastListener>()
+
+public interface CastListener
+    function run(CastData c)
+
+function runListenersWithData(LinkedList<CastListener> listeners, CastData cd)
+    for l in listeners
+        l.run(cd)
+
+function runListeners(LinkedList<CastListener> listeners)
+    let cd = new CastData(GetTriggerUnit(), GetSpellAbilityId())
+    if GetSpellTargetUnit() != null
+        cd.setTargetUnit(GetSpellTargetUnit())
+    runListenersWithData(listeners, cd)
+    destroy cd
+
+public function onSpellCast(CastListener c)
+    SPELL_CAST_LISTENERS.add(c)
+
+public function onSpellEffect(CastListener c)
+    SPELL_EFFECT_LISTENERS.add(c)
+
+public function onSpellEndCast(CastListener c)
+    SPELL_ENDCAST_LISTENERS.add(c)
+
+public function spellCast(unit caster, int id)
+    let cd = new CastData(caster, id)
+    runListenersWithData(SPELL_CAST_LISTENERS, cd)
+    destroy cd
+
+public function spellCast(unit caster, int id, unit target)
+    let cd = new CastData(caster, id)
+    cd.setTargetUnit(target)
+    runListenersWithData(SPELL_CAST_LISTENERS, cd)
+    destroy cd
+
+public function spellEffect(unit caster, int id)
+    let cd = new CastData(caster, id)
+    runListenersWithData(SPELL_EFFECT_LISTENERS, cd)
+    destroy cd
+
+public function spellEffect(unit caster, int id, unit target)
+    let cd = new CastData(caster, id)
+    cd.setTargetUnit(target)
+    runListenersWithData(SPELL_EFFECT_LISTENERS, cd)
+    destroy cd
+
+init
+    EventListener.add(EVENT_PLAYER_UNIT_SPELL_CAST) -> 
+        runListeners(SPELL_CAST_LISTENERS)
+    EventListener.add(EVENT_PLAYER_UNIT_SPELL_EFFECT) -> 
+        runListeners(SPELL_EFFECT_LISTENERS)
+    EventListener.add(EVENT_PLAYER_UNIT_SPELL_ENDCAST) -> 
+        runListeners(SPELL_ENDCAST_LISTENERS)
+        

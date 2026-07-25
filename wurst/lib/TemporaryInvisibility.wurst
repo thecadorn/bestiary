@@ -1,0 +1,86 @@
+package TemporaryInvisibility
+
+import ClosureEvents
+import ClosureTimers
+import HashMap
+import Invisibility
+import LinkedList
+import TimerUtils
+
+public enum BreakReason
+    NONE
+    TIMEOUT
+    ATTACK
+    SPELL
+
+public interface OnBreak
+    function breakStealth(unit u, BreakReason reason)
+
+class Invisibility
+    static constant HashMap<unit, Invisibility> TRACKERS = new HashMap<unit, Invisibility>()
+
+    private timer t
+    private bool started
+    private unit u
+    private LinkedList<OnBreak> callbacks
+
+    construct(unit u)
+        this.u = u
+        t = getTimer()
+        callbacks = new LinkedList<OnBreak>()
+        started = false
+
+    static function trackUnit(unit u)
+        if Invisibility.TRACKERS.has(u)
+            return
+        Invisibility.TRACKERS.put(u, new Invisibility(u))
+        u.addAbility(INVISIBILITY)
+        u.resetInvisibilityDuration()          
+
+    function startTemporary(real d, OnBreak cb)
+        if cb != null
+            callbacks.add(cb)
+        if d < t.getRemaining() and started
+            return
+        started = true
+        t.doAfter(d) -> 
+            t = null
+            cancelInvisibility(BreakReason.TIMEOUT)
+    
+    function cancelInvisibility(BreakReason reason)
+        u.removeAbility(INVISIBILITY)
+        for c in callbacks
+            c.breakStealth(u, reason)
+        destroy TRACKERS.getAndRemove(u)
+
+    ondestroy
+        if t != null
+            t.release()
+        destroy callbacks
+
+public function addTemporaryInvisibility(unit u, real duration)
+    Invisibility.trackUnit(u)
+    Invisibility.TRACKERS.get(u).startTemporary(duration, null)
+
+public function addTemporaryInvisibility(unit u, real duration, OnBreak cb)
+    Invisibility.trackUnit(u)
+    Invisibility.TRACKERS.get(u).startTemporary(duration, cb)
+
+public function addInvisibility(unit u)
+    addTemporaryInvisibility(u, REAL_MAX)
+
+public function cancelInvisibility(unit u, BreakReason reason)
+    if Invisibility.TRACKERS.has(u)
+        Invisibility.TRACKERS.get(u).cancelInvisibility(reason)
+
+init
+    // Break invisibility on spell effect.
+    // Some spells are allowed to cast through stealth.
+    EventListener.add(EVENT_PLAYER_UNIT_SPELL_EFFECT) ->
+        let id = EventData.getSpellAbilityId()
+        let u = EventData.getTriggerUnit()
+        if Invisibility.TRACKERS.has(u)
+            cancelInvisibility(EventData.getTriggerUnit(), BreakReason.SPELL)
+    // Break invisibility on attack.
+    EventListener.add(EVENT_PLAYER_UNIT_ATTACKED) ->
+        cancelInvisibility(EventData.getAttackerUnit(), BreakReason.ATTACK)

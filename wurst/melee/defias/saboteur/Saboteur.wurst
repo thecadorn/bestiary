@@ -1,0 +1,22 @@
+package Saboteur
+
+import Bomb
+import Editing
+import Vanish
+
+public constant SABOTEUR = compiletime(UNIT_ID_GEN.next())
+
+@compiletime function gen()
+    new UnitDefinition(SABOTEUR, UnitIds.bandit)
+        ..setName("Saboteur")
+        ..setTooltipBasic("Saboteur")
+        ..setTooltipExtended("Melee unit. Plants bombs on enemy structures that detonate after a short delay; dealing area damage.")
+        ..setNormalAbilities(commaList(
+            VANISH,
+            BOMB
+        ))
+        ..setRace(Race.Human)
+        ..setLevel(0)
+        ..setCategorizationCampaign(false)
+        ..setCategorizationSpecial(false)
+        ..setDefaultActiveAbility(BOMB.toRawCode())

@@ -1,0 +1,149 @@
+package AutoAttackAbility
+
+import ClosureEvents
+import DamageEvent
+import Editing
+import HashMap
+import LinkedList
+import OnCast
+import UnitTracker
+
+constant ORDER_ID_ON = OrderIds.bloodluston
+constant ORDER_ID_OFF = OrderIds.bloodlustoff
+constant ORDER_ID_STRING_ON = "bloodluston"
+constant ORDER_ID_STRING_OFF = "bloodlustoff"
+constant HashMap<int, AutoAttackAbility> ABILITIES_MAP = compiletime(new HashMap<int, AutoAttackAbility>())
+constant LinkedList<AutoAttackAbility> ABILITIES = compiletime(new LinkedList<AutoAttackAbility>())
+
+constant AUTO_ATTACK_BUFF = compiletime(BUFF_ID_GEN.next())
+
+// Implements an auto-cast ability which is cast when the unit attacks.
+// Can't only use DamageEvent because the mana is spent before the damage event fires.
+// This means that, if we have enough mana for one cast, the mana will be deducted and then we will check if we have enough mana...
+// Can't only use ATTACKED events because there's a race where the spell is cast between the ATTACKED and damage event.
+// This means that the mana cost can be deducted even though nothing is cast.
+
+class AutoAttackAbilityTracker extends UnitTracker
+    HashMap<unit, AutoAttackAbility> activeAbilities
+
+    construct()
+        activeAbilities = new HashMap<unit, AutoAttackAbility>()
+
+    override function trackUnit(unit u)
+        // We only want to track this unit if it has one of the auto attack abilities.
+        // We don't want to track units which are using abilities that share the order ID.
+        for a in ABILITIES
+            if u.hasAbility(a.id)
+                activeAbilities.put(u, a)
+                super.trackUnit(u)
+
+    override function removeEffects(unit u)
+        activeAbilities.remove(u)
+
+    function maybeCastAbility(unit attacker, unit target)
+        if attacker.getOwner().isAllyOf(target.getOwner())
+            return
+        let a = activeAbilities.get(attacker)
+        if a == null
+            // Somehow the tracker knows this unit but not the internal map.
+            stopTrackingUnit(attacker)
+            return
+        if a.targetFilter != null and not a.targetFilter.canTarget(target)
+            return
+        if a.canCast(attacker)
+            a.cast(attacker, target)
+
+    function castAbility(unit attacker, unit target)
+        activeAbilities.get(attacker).cast(attacker, target)
+
+constant AutoAttackAbilityTracker ACTIVE_ABILITIES = new AutoAttackAbilityTracker()
+
+interface Callback
+    function run(unit attacker, unit target)
+
+public interface TargetFilter
+    function canTarget(unit target) returns boolean
+
+public class AutoAttackAbility extends AbilityDefinitionBloodlust
+    Callback cb
+    int id
+    TargetFilter targetFilter = null
+
+    construct(int id, Callback cb)
+        super(id)
+        this.id = id
+        this.cb = cb
+        ABILITIES.add(this)
+        setLevels(1)
+        setHeroAbility(false)
+        presetManaCost(lvl -> 0)
+        presetCooldown(lvl -> 0.0)
+        presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.ground,
+            TargetsAllowed.enemies,
+            TargetsAllowed.vulnerable,
+            TargetsAllowed.neutral
+        ))
+        presetAttackSpeedIncrease(lvl -> 0)
+        presetMovementSpeedIncrease(lvl -> 0)
+        presetScalingFactor(lvl -> 0)
+        presetDurationHero(lvl -> ANIMATION_PERIOD)
+        presetDurationNormal(lvl -> ANIMATION_PERIOD)
+        presetBuffs(lvl -> AUTO_ATTACK_BUFF.toRawCode())
+        setOrderStringActivate(ORDER_ID_STRING_ON)
+        setOrderStringDeactivate(ORDER_ID_STRING_OFF)
+        setRequirements("")
+        setArtTarget("")
+        setMissileArt("")
+
+    function setTargetFilter(TargetFilter f)
+        this.targetFilter = f
+
+    function canCast(unit u) returns boolean
+        // Must have the ability to cast it.
+        if not u.hasAbility(id)
+            return false
+        // Ability is already on cooldown.
+        if u.getAbilityCooldownRemaining(id) > 0
+            return false
+        // Must have more mana than the ability costs.
+        if u.getAbility(id).getField(ABILITY_ILF_MANA_COST, u.getAbilityLevel(id) - 1) > u.getMana()
+            return false
+        return true
+
+    function cast(unit attacker, unit target)
+        attacker.startAbilityCooldown(id)
+        attacker.subMana(attacker.getAbility(id).getField(ABILITY_ILF_MANA_COST, attacker.getAbilityLevel(id) - 1).toReal())
+        cb.run(attacker, target)
+        spellEffect(attacker, id, target)
+
+init
+    for a in ABILITIES
+        ABILITIES_MAP.put(a.id, a)
+    EventListener.add(EVENT_PLAYER_UNIT_ISSUED_ORDER) -> 
+        let id = EventData.getIssuedOrderId()
+        let u = EventData.getTriggerUnit()
+        if id == ORDER_ID_ON
+            ACTIVE_ABILITIES.trackUnit(u)
+        else if id == ORDER_ID_OFF and
+            ACTIVE_ABILITIES.has(u)
+            ACTIVE_ABILITIES.stopTrackingUnit(u)
+    DamageEvent.addUnreducedListener() ->
+        if DamageEvent.getType() == DamageType.ATTACK
+            let u = DamageEvent.getSource()
+            if ACTIVE_ABILITIES.has(u)
+                ACTIVE_ABILITIES.maybeCastAbility(u, DamageEvent.getTarget())
+    EventListener.add(EVENT_PLAYER_UNIT_SPELL_EFFECT) ->
+        let id = EventData.getSpellAbilityId()
+        if ABILITIES_MAP.has(id)
+            EventData.getSpellTargetUnit().removeAbility(AUTO_ATTACK_BUFF)
+            ABILITIES_MAP.get(id).cb.run(EventData.getTriggerUnit(), EventData.getSpellTargetUnit())
+
+@compiletime function gen()
+    new BuffDefinition(AUTO_ATTACK_BUFF, BuffIds.curse)
+        ..setName("Auto Attack Ability")
+        ..setTooltipNormal("Auto Attack Ability")
+        ..setTooltipNormalExtended("This unit was targetted by an Auto Attack Ability")
+        ..setArtTarget("")
+        ..setArtSpecial("")
+        ..setAreaEffect("")
