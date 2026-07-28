@@ -3,6 +3,7 @@ package Pickpocket
 import ClosureEvents
 import DamageEvent
 import Editing
+import ReturnStolenGoldIds
 import StandardTextTags
 import UnitTracker
 
@@ -11,12 +12,18 @@ public constant PICKPOCKET = compiletime(ABIL_ID_GEN.next())
 @configurable int PICKPOCKET_GOLD_PER_HIT = 5
 
 class PickpocketTracker extends UnitTrackerWithValue<int>
+    override function addEffects(unit u)
+        u.addAbility(RETURN_STOLEN_GOLD)
+
+    override function removeEffects(unit u)
+        u.removeAbility(RETURN_STOLEN_GOLD)
+
     function addGold(unit u, int amount)
         if not has(u)
             trackUnitWithValue(u, 0)
         values.put(u, value(u) + amount)
 
-constant tracker = new PickpocketTracker()
+public constant tracker = new PickpocketTracker()
 
 function pickpocket(unit source, unit target)
     let targetOwner = target.getOwner()
@@ -46,6 +53,7 @@ init
 @compiletime function gen()
     newPassiveAbility(PICKPOCKET, "Pickpocket")
         ..presetTooltipNormalExtended(lvl -> "The Highwayman steals gold from the owner of each unit it strikes. Stolen gold is awarded to the hero who slays it.")
-        ..presetIcon(Icons.bTNThievesGuild)
-        ..setButton("W")
         ..setRequirements("")
+        ..setButton("W")
+        ..presetIcon(Icons.bTNThievesGuild)
+        ..humanAbility()

@@ -1,0 +1,88 @@
+package ReturnStolenGold
+
+import ClosureEvents
+import ClosureForGroups
+import Editing
+import Pickpocket
+import public ReturnStolenGoldIds
+
+constant RETURN_STOLEN_GOLD_DEPOSIT_ORDER = "returnresources"
+
+@configurable real RETURN_STOLEN_GOLD_DEPOSIT_RANGE = 100.0
+
+class NearestTownHallFinder
+    vec2 pos
+    unit nearest = null
+    var bestDistSq = REAL_MAX
+
+    construct(vec2 pos)
+        this.pos = pos
+
+    function consider(unit u)
+        let distSq = pos.distanceToSq(u.getPos())
+        if distSq < bestDistSq
+            nearest = u
+            bestDistSq = distSq
+
+function findNearestOwnedTownHall(unit caster) returns unit
+    let finder = new NearestTownHallFinder(caster.getPos())
+    forUnitsOfPlayer(caster.getOwner()) u ->
+        if u.getTypeId() == UnitIds.townhall
+            finder.consider(u)
+    let nearest = finder.nearest
+    destroy finder
+    return nearest
+
+function ensureDepositAbility(unit caster)
+    if not caster.hasAbility(RETURN_STOLEN_GOLD_DEPOSIT)
+        caster.addAbility(RETURN_STOLEN_GOLD_DEPOSIT)
+        caster.hideAbility(RETURN_STOLEN_GOLD_DEPOSIT, true)
+
+init
+    EventListener.add(EVENT_PLAYER_UNIT_SPELL_EFFECT) ->
+        if EventData.getSpellAbilityId() == RETURN_STOLEN_GOLD
+            let caster = EventData.getTriggerUnit()
+            let townHall = findNearestOwnedTownHall(caster)
+            if townHall != null
+                ensureDepositAbility(caster)
+                caster.issueTargetOrderById(OrderId(RETURN_STOLEN_GOLD_DEPOSIT_ORDER), townHall)
+
+    EventListener.add(EVENT_PLAYER_UNIT_SPELL_CAST) ->
+        if EventData.getSpellAbilityId() == RETURN_STOLEN_GOLD_DEPOSIT
+            let caster = EventData.getTriggerUnit()
+            caster.abortOrder()
+            if tracker.has(caster)
+                let gold = tracker.stopTrackingUnit(caster)
+                caster.getOwner().addGold(gold)
+
+@compiletime function gen()
+    new ChannelAbilityPreset(RETURN_STOLEN_GOLD, 1, true)
+        ..setName("Return Stolen Gold")
+        ..presetTooltipNormal(lvl -> "Return Stolen Gold")
+        ..presetTooltipNormalExtended(lvl -> "The Highwayman rushes to the nearest town hall to deposit any stolen gold; banking it safely instead of risking it in battle.")
+        ..presetTargetTypes(Targettype.NONE)
+        ..presetManaCost(lvl -> 0)
+        ..presetCooldown(lvl -> 0.0)
+        ..setRequirements("")
+        ..setHeroAbility(false)
+        ..setButton("E")
+        ..presetIcon(Icons.bTNChestOfGold)
+        ..humanAbility()
+
+    new ChannelAbilityPreset(RETURN_STOLEN_GOLD_DEPOSIT, 1, true)
+        ..setName("Return Stolen Gold")
+        ..setEditorSuffix(" (Deposit)")
+        ..presetTooltipNormal(lvl -> "Return Stolen Gold")
+        ..presetTooltipNormalExtended(lvl -> "Secret ability used internally to detect when the Highwayman has reached a town hall to deposit stolen gold.")
+        ..presetTargetTypes(Targettype.UNIT)
+        ..presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.structure,
+            TargetsAllowed.playerunits
+        ))
+        ..presetBaseOrderID(lvl -> RETURN_STOLEN_GOLD_DEPOSIT_ORDER)
+        ..presetCastRange(lvl -> RETURN_STOLEN_GOLD_DEPOSIT_RANGE)
+        ..presetManaCost(lvl -> 0)
+        ..presetCooldown(lvl -> 0.0)
+        ..setRequirements("")
+        ..setHeroAbility(false)
+        ..humanAbility()

@@ -1,0 +1,6 @@
+package ReturnStolenGoldIds
+
+import Editing
+
+public constant RETURN_STOLEN_GOLD = compiletime(ABIL_ID_GEN.next())
+public constant RETURN_STOLEN_GOLD_DEPOSIT = compiletime(ABIL_ID_GEN.next())
