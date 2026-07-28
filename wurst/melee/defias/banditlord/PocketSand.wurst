@@ -28,6 +28,12 @@ init
         ..setLevels(3)
         ..presetTooltipNormal(lvl -> "Pocket Sand")
         ..presetTooltipNormalExtended(lvl -> "Throws sand in the target's eyes causing it to miss with all attacks and preventing it from casting spells. Attacks which miss the Bandit Lord this way trigger Dirty Fighter's counterattack.")
+        ..presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.enemies,
+            TargetsAllowed.ground,
+            TargetsAllowed.organic,
+            TargetsAllowed.vulnerable
+        ))
         ..presetDamageAmount(lvl -> 0.0)
         ..presetDamagePeriod(lvl -> 9999)
         ..presetDamagePenalty(lvl -> 0.0)
@@ -35,20 +41,14 @@ init
         ..presetAttackSpeedReduction(lvl -> 0.0)
         ..presetDurationNormal(lvl -> POCKET_SAND_DURATION_SECONDS.run(lvl))
         ..presetDurationHero(lvl -> POCKET_SAND_DURATION_SECONDS_HERO.run(lvl))
+        ..presetBuffs(lvl -> POCKET_SAND_BUFF.toRawCode())
+        ..presetCastRange(lvl -> POCKET_SAND_CAST_RANGE)
         ..presetManaCost(lvl -> POCKET_SAND_MANA_COST)
         ..presetCooldown(lvl -> POCKET_SAND_COOLDOWN_SECONDS)
-        ..presetCastRange(lvl -> POCKET_SAND_CAST_RANGE)
-        ..presetTargetsAllowed(lvl -> commaList(
-            TargetsAllowed.enemies,
-            TargetsAllowed.ground,
-            TargetsAllowed.organic,
-            TargetsAllowed.vulnerable
-        ))
-        ..presetBuffs(lvl -> POCKET_SAND_BUFF.toRawCode())
         ..setHeroAbility(true)
         ..setButton("E")
-        ..setRace(Race.Human)
         ..presetIcon(Icons.bTNSoulBurn)
+        ..humanAbility()
 
     new BuffDefinition(POCKET_SAND_BUFF, BuffIds.soulBurn)
         ..setName("Pocket Sand")

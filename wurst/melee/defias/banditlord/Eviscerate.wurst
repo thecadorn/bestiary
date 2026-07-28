@@ -82,16 +82,16 @@ init
         ..setLevels(3)
         ..presetTooltipNormal(lvl -> "Eviscerate")
         ..presetTooltipNormalExtended(lvl -> "Viciously stabs the target; dealing damage. Deals bonus damage for each combo point built up on the target by the Bandit Lord's attacks.|n|nPassive: The Bandit Lord's attacks stack combo points on their target, up to a maximum of 3. Casting Eviscerate consumes all active combo points.")
-        ..presetDamage(lvl -> 0.0)
-        ..presetManaCost(lvl -> EVISCERATE_MANA_COST)
-        ..presetCooldown(lvl -> EVISCERATE_COOLDOWN_SECONDS)
-        ..presetCastRange(lvl -> EVISCERATE_CAST_RANGE)
         ..presetTargetsAllowed(lvl -> commaList(
             TargetsAllowed.enemies,
             TargetsAllowed.vulnerable
         ))
+        ..presetDamage(lvl -> 0.0)
+        ..presetCastRange(lvl -> EVISCERATE_CAST_RANGE)
+        ..presetManaCost(lvl -> EVISCERATE_MANA_COST)
+        ..presetCooldown(lvl -> EVISCERATE_COOLDOWN_SECONDS)
+        ..setRequirements("")
         ..setHeroAbility(true)
         ..setButton("Q")
-        ..setRace(Race.Human)
-        ..setRequirements("")
         ..presetIcon(Icons.bTNCriticalStrike)
+        ..humanAbility()

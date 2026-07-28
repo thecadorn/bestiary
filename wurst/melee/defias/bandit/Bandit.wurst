@@ -15,7 +15,4 @@ public constant BANDIT = compiletime(UNIT_ID_GEN.next())
             VANISH,
             ENVENOMED_BLADE
         ))
-        ..setRace(Race.Human)
-        ..setLevel(0)
-        ..setCategorizationCampaign(false)
-        ..setCategorizationSpecial(false)
+        ..humanUnit()

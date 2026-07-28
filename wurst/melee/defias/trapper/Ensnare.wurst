@@ -14,10 +14,6 @@ constant ENSNARE_BUFF = compiletime(BUFF_ID_GEN.next())
         ..setName("Ensnare")
         ..presetTooltipNormal(lvl -> "Ensnare")
         ..presetTooltipNormalExtended(lvl -> "Hurls a net at a target enemy unit; immobilizing it and bringing flying units to the ground.")
-        ..presetManaCost(lvl -> 0)
-        ..presetCooldown(lvl -> ENSNARE_COOLDOWN_SECONDS)
-        ..presetDurationNormal(lvl -> ENSNARE_DURATION_NORMAL_SECONDS)
-        ..presetDurationHero(lvl -> ENSNARE_DURATION_HERO_SECONDS)
         ..presetTargetsAllowed(lvl -> commaList(
             TargetsAllowed.enemies,
             TargetsAllowed.ground,
@@ -25,11 +21,15 @@ constant ENSNARE_BUFF = compiletime(BUFF_ID_GEN.next())
             TargetsAllowed.organic,
             TargetsAllowed.alive
         ))
+        ..presetDurationNormal(lvl -> ENSNARE_DURATION_NORMAL_SECONDS)
+        ..presetDurationHero(lvl -> ENSNARE_DURATION_HERO_SECONDS)
         ..presetBuffs(lvl -> ENSNARE_BUFF.toRawCode())
-        ..setRace(Race.Human)
+        ..presetManaCost(lvl -> 0)
+        ..presetCooldown(lvl -> ENSNARE_COOLDOWN_SECONDS)
         ..setRequirements("")
         ..setButton("W")
         ..presetIcon(Icons.bTNEnsnare)
+        ..humanAbility()
 
     new BuffDefinition(ENSNARE_BUFF, BuffIds.ensnareGround)
         ..setName("Ensnared")

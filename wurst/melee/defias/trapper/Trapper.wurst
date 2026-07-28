@@ -15,7 +15,4 @@ public constant TRAPPER = compiletime(UNIT_ID_GEN.next())
             PERMANENT_INVISIBILITY,
             ENSNARE
         ))
-        ..setRace(Race.Human)
-        ..setLevel(0)
-        ..setCategorizationCampaign(false)
-        ..setCategorizationSpecial(false)
+        ..humanUnit()

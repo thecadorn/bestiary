@@ -57,9 +57,10 @@ init
 
 @compiletime function gen()
     newPassiveAbility(DIRTY_FIGHTER, "Dirty Fighter")
+        ..setLevels(3)
         ..presetTooltipNormalExtended(lvl -> "Grants a chance to dodge incoming attacks. The Bandit Lord's next attack after a dodge stuns the attacker and deals bonus damage.")
-        ..presetIcon(Icons.bTNEvasion)
-        ..setButton("W")
         ..setRequirements("")
         ..setHeroAbility(true)
-        ..setLevels(3)
+        ..setButton("W")
+        ..presetIcon(Icons.bTNEvasion)
+        ..humanAbility()

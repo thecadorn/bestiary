@@ -38,18 +38,18 @@ init
         ..setLevels(1)
         ..presetTooltipNormal(lvl -> "Dramatic Escape")
         ..presetTooltipNormalExtended(lvl -> "Slows nearby enemies, blinks to the target point, and turns invisible. Attacking out of invisibility instantly maxes out combo points on the target.")
+        ..presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.terrain
+        ))
         ..presetMaximumRange(lvl -> DRAMATIC_ESCAPE_MAXIMUM_BLINK_RANGE)
         ..presetMinimumRange(lvl -> DRAMATIC_ESCAPE_MINIMUM_BLINK_RANGE)
         ..presetManaCost(lvl -> DRAMATIC_ESCAPE_MANA_COST)
         ..presetCooldown(lvl -> DRAMATIC_ESCAPE_COOLDOWN_SECONDS)
-        ..presetTargetsAllowed(lvl -> commaList(
-            TargetsAllowed.terrain
-        ))
+        ..setRequirements("")
         ..setHeroAbility(true)
         ..setButton("R")
-        ..setRace(Race.Human)
-        ..setRequirements("")
         ..presetIcon(Icons.bTNBlink)
+        ..humanAbility()
 
     new AbilityDefinitionMountainKingThunderClap(DRAMATIC_ESCAPE_EFFECT)
         ..setName("Dramatic Escape")
@@ -57,6 +57,9 @@ init
         ..setLevels(1)
         ..presetTooltipNormal(lvl -> "Dramatic Escape")
         ..presetTooltipNormalExtended(lvl -> "Slows nearby enemies' movement and attack speed.")
+        ..presetTargetsAllowed(lvl -> commaList(
+            TargetsAllowed.none
+        ))
         ..presetAOEDamage(lvl -> 0.0)
         ..presetSpecificTargetDamage(lvl -> 0.0)
         ..presetMaximumDamage(lvl -> 0.0)
@@ -66,13 +69,9 @@ init
         ..presetDurationNormal(lvl -> DRAMATIC_ESCAPE_SLOW_DURATION_SECONDS)
         ..presetDurationHero(lvl -> DRAMATIC_ESCAPE_SLOW_DURATION_SECONDS)
         ..presetBuffs(lvl -> DRAMATIC_ESCAPE_EFFECT_BUFF.toRawCode())
-        ..presetTargetsAllowed(lvl -> commaList(
-            TargetsAllowed.none
-        ))
-        ..setHeroAbility(false)
-        ..setRace(Race.Human)
         ..setupForInstantCaster()
-        ..setRequirements("")
+        ..setHeroAbility(false)
+        ..humanAbility()
 
     new BuffDefinition(DRAMATIC_ESCAPE_EFFECT_BUFF, BuffIds.thunderClap)
         ..setName("Dramatic Escape")
