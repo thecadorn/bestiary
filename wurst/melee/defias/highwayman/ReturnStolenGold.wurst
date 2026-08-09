@@ -10,33 +10,29 @@ constant RETURN_STOLEN_GOLD_DEPOSIT_ORDER = "returnresources"
 
 @configurable real RETURN_STOLEN_GOLD_DEPOSIT_RANGE = 100.0
 
-class NearestTownHallFinder
-    vec2 pos
-    unit nearest = null
-    var bestDistSq = REAL_MAX
+unit RETURNING_GOLD_UNIT = null
 
-    construct(vec2 pos)
-        this.pos = pos
+function canReturnGold(unit caster, unit target) returns boolean
+    return target.getTypeId() == UnitIds.townhall and
+        target.getOwner() == caster.getOwner() 
 
-    function consider(unit u)
-        let distSq = pos.distanceToSq(u.getPos())
-        if distSq < bestDistSq
-            nearest = u
-            bestDistSq = distSq
+function canReturnGoldFilter() returns boolean
+    return canReturnGold(RETURNING_GOLD_UNIT, GetFilterUnit())
 
 function findNearestOwnedTownHall(unit caster) returns unit
-    let finder = new NearestTownHallFinder(caster.getPos())
-    forUnitsOfPlayer(caster.getOwner()) u ->
-        if u.getTypeId() == UnitIds.townhall
-            finder.consider(u)
-    let nearest = finder.nearest
-    destroy finder
-    return nearest
+    RETURNING_GOLD_UNIT = caster
+    forNearestUnit(caster.getPos(), REAL_MAX, Filter(function canReturnGoldFilter)) (unit u) ->
+        return u
+    return null
 
 function ensureDepositAbility(unit caster)
     if not caster.hasAbility(RETURN_STOLEN_GOLD_DEPOSIT)
         caster.addAbility(RETURN_STOLEN_GOLD_DEPOSIT)
         caster.hideAbility(RETURN_STOLEN_GOLD_DEPOSIT, true)
+
+function startReturnGold(unit caster, unit target)
+    ensureDepositAbility(caster)
+    caster.issueTargetOrderById(OrderId(RETURN_STOLEN_GOLD_DEPOSIT_ORDER), target)
 
 init
     EventListener.add(EVENT_PLAYER_UNIT_SPELL_EFFECT) ->
@@ -44,8 +40,7 @@ init
             let caster = EventData.getTriggerUnit()
             let townHall = findNearestOwnedTownHall(caster)
             if townHall != null
-                ensureDepositAbility(caster)
-                caster.issueTargetOrderById(OrderId(RETURN_STOLEN_GOLD_DEPOSIT_ORDER), townHall)
+                startReturnGold(caster, townHall)
 
     EventListener.add(EVENT_PLAYER_UNIT_SPELL_CAST) ->
         if EventData.getSpellAbilityId() == RETURN_STOLEN_GOLD_DEPOSIT
@@ -54,6 +49,14 @@ init
             if tracker.has(caster)
                 let gold = tracker.stopTrackingUnit(caster)
                 caster.getOwner().addGold(gold)
+
+    EventListener.add(EVENT_PLAYER_UNIT_ISSUED_TARGET_ORDER) -> 
+        let caster = EventData.getTriggerUnit()
+        let target = EventData.getEventTargetUnit()
+        if EventData.getIssuedOrderId() == OrderIds.smart and
+            caster.hasAbility(RETURN_STOLEN_GOLD) and
+            canReturnGold(caster, target)
+            startReturnGold(caster, target)
 
 @compiletime function gen()
     new ChannelAbilityPreset(RETURN_STOLEN_GOLD, 1, true)
